@@ -1205,21 +1205,73 @@ let curKey = 's1', src = null, playing = false, startAt = 0, offset = 0, userNam
 let vol = 0.40;
 const VOL_FLOOR = 0.2;                       // 볼륨을 0으로 내려도 최대의 약 2/10 크기는 들림
 const volToGain = v => v <= 0.001 ? 0 : (VOL_FLOOR + (1-VOL_FLOOR)*v*v) * Math.min(1, v/0.05);   // 0 → 완전 무음
+/* iOS(아이폰 Safari·Chrome 모두 WebKit) 대응
+   1) 무음(벨소리) 스위치가 켜져 있으면 Web Audio가 음소거됨 → 오디오 세션을 'playback'으로 전환
+   2) 오디오 잠금 해제는 터치 끝(touchend)·click 안에서만 확실히 됨 → 전역 제스처마다 재시도
+   3) 앱 전환·전화·잠금 후 컨텍스트가 'interrupted' 상태가 됨 → 'running'이 아니면 항상 resume */
+let _silentEl = null, _unlocked = false;
+function _silentWavURL(){
+  const sr = 8000, n = 800, b = new ArrayBuffer(44 + n*2), d = new DataView(b);
+  const w = (o, t) => { for (let i=0;i<t.length;i++) d.setUint8(o+i, t.charCodeAt(i)); };
+  w(0,'RIFF'); d.setUint32(4, 36+n*2, true); w(8,'WAVE'); w(12,'fmt '); d.setUint32(16,16,true);
+  d.setUint16(20,1,true); d.setUint16(22,1,true); d.setUint32(24,sr,true); d.setUint32(28,sr*2,true);
+  d.setUint16(32,2,true); d.setUint16(34,16,true); w(36,'data'); d.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b], { type:'audio/wav' }));
+}
+function _iosPlaybackSession(){
+  // iOS 17+ : 표준 Audio Session API
+  try{ if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(_){}
+  // 구형 iOS : 무음 <audio>를 반복 재생하면 세션이 '재생' 범주로 바뀌어 무음 스위치를 무시함
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (isIOS && !navigator.audioSession){
+    try{
+      if (!_silentEl){
+        _silentEl = document.createElement('audio');
+        _silentEl.setAttribute('x-webkit-airplay','deny'); _silentEl.setAttribute('playsinline','');
+        _silentEl.preload = 'auto'; _silentEl.loop = true; _silentEl.src = _silentWavURL();
+      }
+      if (_silentEl.paused){ const p = _silentEl.play(); if (p && p.catch) p.catch(()=>{}); }
+    }catch(_){}
+  }
+}
 function ensureAudio(){
+  _iosPlaybackSession();
   if (!actx){
     const AC = window.AudioContext || window.webkitAudioContext;
-    actx = new AC();
+    try{ actx = new AC({ latencyHint:'playback' }); }catch(_){ actx = new AC(); }
     gainNode = actx.createGain(); gainNode.gain.value = volToGain(vol);
     analyser = actx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
     gainNode.connect(actx.destination);
     // 분석기는 볼륨(게인) 앞에서 원음을 듣는다 → 볼륨을 줄여도 자동 움직임이 유지됨
     const sink = actx.createGain(); sink.gain.value = 0; analyser.connect(sink); sink.connect(actx.destination);
     freqBuf = new Float32Array(analyser.frequencyBinCount); timeBuf = new Float32Array(analyser.fftSize);
+    actx.onstatechange = () => { if (actx.state !== 'running') _unlocked = false; };
   }
-  if (actx.state === 'suspended') actx.resume();
+  if (actx.state !== 'running'){ const p = actx.resume(); if (p && p.catch) p.catch(()=>{}); }
+  if (!_unlocked){
+    // 제스처 안에서 아주 짧은 무음 버퍼를 즉시 재생 → WebKit 오디오 출력 잠금 해제
+    try{
+      const b = actx.createBuffer(1, 1, actx.sampleRate), s = actx.createBufferSource();
+      s.buffer = b; s.connect(actx.destination); s.start(0);
+      if (actx.state === 'running') _unlocked = true;
+    }catch(_){}
+  }
 }
+// 화면 어디를 터치하든(터치 끝·클릭) 오디오 잠금 해제를 다시 시도
+['touchend','click','keydown'].forEach(t => document.addEventListener(t, () => {
+  if (!_unlocked || (actx && actx.state !== 'running')) ensureAudio();
+}, { capture:true, passive:true }));
+// 앱 전환·잠금 후 돌아오면 재생 중이던 소리를 다시 살림
+function _revive(){
+  if (document.hidden || !actx) return;
+  if (actx.state !== 'running'){ const p = actx.resume(); if (p && p.catch) p.catch(()=>{}); }
+  if (_silentEl && _silentEl.paused && playing){ const q = _silentEl.play(); if (q && q.catch) q.catch(()=>{}); }
+}
+document.addEventListener('visibilitychange', _revive);
+window.addEventListener('pageshow', _revive);
+window.addEventListener('focus', _revive);
 function b64ToAB(b64){ const bin = atob(b64), u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u.buffer; }
-function decode(ab){ return new Promise((res, rej) => { const p = actx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); }
+function decode(ab){ return new Promise((res, rej) => { let done = false; const ok = b => { if (!done){ done = true; res(b); } }, ng = e => { if (!done){ done = true; rej(e || new Error('decode')); } }; try{ const p = actx.decodeAudioData(ab, ok, ng); if (p && p.then) p.then(ok, ng); }catch(e){ ng(e); } }); }
 async function getBuffer(k){
   if (buffers[k]) return buffers[k];
   if (!SAMPLES[k]) return null;
@@ -1229,12 +1281,16 @@ async function getBuffer(k){
 function nameOf(k){ return k === 'user' ? userName : SAMPLES[k].name; }
 async function play(){
   ensureAudio();
-  const buf = await getBuffer(curKey); if (!buf) return;
+  let buf = null;
+  try{ buf = await getBuffer(curKey); }catch(e){ delete buffers[curKey]; say('오디오를 불러오지 못했습니다. 다시 탭해 주세요.'); return; }
+  if (!buf) return;
+  if (actx.state !== 'running'){ try{ await Promise.race([actx.resume(), new Promise(r => setTimeout(r, 400))]); }catch(_){} }
   offset = offset % buf.duration;
   stopSrc();
   const s = actx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(gainNode); s.connect(analyser);
   s.start(0, offset); startAt = actx.currentTime - offset; src = s; playing = true;
   syncUI(); say(`<b>${nameOf(curKey)}</b> 반복 재생 중. 소리에 따라 인터렉티브하게 반응합니다.`);
+  if (actx.state !== 'running') say('소리가 나지 않으면 화면을 한 번 더 탭하고, 기기 볼륨을 확인해 주세요.');
 }
 function stopSrc(){ if (src){ const s = src; src = null; try{ s.stop(); }catch(e){} } }
 function pause(){
@@ -1254,7 +1310,7 @@ function setVolume(v, withTick){
   v = clamp(v, 0, 1);
   const prevStep = Math.round(vol*N), nextStep = Math.round(v*N);
   vol = v;
-  if (gainNode) gainNode.gain.setTargetAtTime(volToGain(vol), actx.currentTime, 0.008);
+  if (gainNode && actx) gainNode.gain.setTargetAtTime(volToGain(vol), actx.currentTime, 0.008);
   if (nextStep !== prevStep && withTick) tick(nextStep > prevStep);
   syncVol();
 }
