@@ -793,9 +793,24 @@ function addBox(w,h,d,x,y,z){
 const inner = 1-FRAME;
 addBox(FRAME, 2, 2, -1+FRAME/2, 0, 0);
 addBox(FRAME, 2, 2,  1-FRAME/2, 0, 0);
-addBox(2*inner, FRAME, 2, 0,  1-FRAME/2, 0);
+/* 프로젝터 통로 : 윗면에서 안쪽으로 45° 기울어 파고든 사각 통로 (통로 축 = 위·뒤로 45°)
+   zb·zf = 윗면 개구부의 뒤·앞 모서리, a·b = 앞·뒤 벽이 45°로 내려가는 깊이 (바닥면은 축에 직각) */
+const SHAFT = { x0:0.40, x1:0.80, zb:-0.80, zf:-0.517, a:0.085, b:0.226 };
+function addRange(xa, xb, h, d, y, z){ return addBox(xb - xa, h, d, (xa + xb)/2, y, z); }
+addRange(-inner, SHAFT.x0, FRAME, 2, 1-FRAME/2, 0);
+addRange(SHAFT.x1, inner, FRAME, 2, 1-FRAME/2, 0);
 addBox(2*inner, FRAME, 2, 0, -1+FRAME/2, 0);
-addBox(2*inner, 2*inner, 2-TD, 0, 0, -TD/2);
+addRange(-inner, SHAFT.x0, 2*inner, 2-TD, 0, -TD/2);
+addRange(SHAFT.x1, inner, 2*inner, 2-TD, 0, -TD/2);
+{
+  // 통로가 지나는 폭(x0~x1)만 단면(z, y)을 그려 돌출 : 윗판 + 속 몸체에서 45° 통로를 뺀 모양
+  const S = SHAFT, sh = new THREE.Shape();
+  sh.moveTo(-1, -inner); sh.lineTo(1 - TD, -inner); sh.lineTo(1 - TD, inner); sh.lineTo(1, inner); sh.lineTo(1, 1);
+  sh.lineTo(S.zf, 1); sh.lineTo(S.zf + S.a, 1 - S.a); sh.lineTo(S.zb + S.b, 1 - S.b); sh.lineTo(S.zb, 1); sh.lineTo(-1, 1); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth:S.x1 - S.x0, bevelEnabled:false, steps:1, curveSegments:1 });
+  g.rotateY(-Math.PI/2); g.translate(S.x1, 0, 0);
+  const m = new THREE.Mesh(g, bodyMat); m.castShadow = true; m.receiveShadow = true; body.add(m);
+}
 
 /* =====================================================================
    격자 칸 (InstancedMesh)
@@ -1988,7 +2003,7 @@ function placeCamera(dt){
   PJCAM.k += ((PJ.on ? 1 : 0) - PJCAM.k)*(1 - Math.exp(-dt/0.55));
   const pk = PJCAM.k*PJCAM.k*(3 - 2*PJCAM.k);
   const d = cam.dist*cam.zoom*(1 + 0.78*pk), cp = Math.cos(cam.pitch);
-  const tx = 0.12*pk, ty = 1.0*pk, tz = -1.05*pk;
+  const tx = 0.25*pk, ty = 1.05*pk, tz = -0.85*pk;
   camera.position.set(tx + d*cp*Math.sin(cam.yaw), ty + d*Math.sin(cam.pitch), tz + d*cp*Math.cos(cam.yaw));
   camera.lookAt(tx, ty, tz);
   gCam.position.set(4.3*cp*Math.sin(cam.yaw), 4.3*Math.sin(cam.pitch), 4.3*cp*Math.cos(cam.yaw));
@@ -2352,12 +2367,15 @@ function frame(now){
 var curLed = '#ffcf94';
 var topHover = false;
 const SCR = { w:1.80, h:1.08, cx:0, cz:0.30, W:800, H:480 };      // 1 단위 = 60 mm
-const PJA = { x:0.60, z:-0.64, w:0.44, d:0.24 };                    // 프로젝터 개구부
+// 프로젝터 개구부 : 몸체 생성 단계의 SHAFT(45° 통로)에서 계산
+const SAX = new THREE.Vector3(0, Math.SQRT1_2, -Math.SQRT1_2);          // 통로 축 = 투사 방향 (위·뒤로 45°)
+const PJA = { x:(SHAFT.x0 + SHAFT.x1)/2, z:(SHAFT.zb + SHAFT.zf)/2, w:SHAFT.x1 - SHAFT.x0, d:SHAFT.zf - SHAFT.zb };
 const PJ = { on:false, mode:'sound', k:0, boot:1, last:0 };
 const UI = { idle:true, lastTouch:0, press:null, pressT:0, ripple:null, dirty:true, lastDraw:0, btns:[] };
-const LENS = new THREE.Vector3(PJA.x, 1.006, PJA.z);
-const WALL_Z = -2.7;
-const PROJ = { cx:0.22, cy:2.2, w:3.6, h:2.025 };
+const SHAFT_BOT = new THREE.Vector3(PJA.x, 1 - (SHAFT.a + SHAFT.b)/2, (SHAFT.zf + SHAFT.a + SHAFT.zb + SHAFT.b)/2);   // 통로 바닥 중심
+const LENS = SHAFT_BOT.clone().addScaledVector(SAX, 0.052);           // 렌즈 앞면
+const WALL_Z = -2.2;
+const PROJ = { cx:0.6, cy:2.5, w:3.2, h:1.8 };
 const FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Segoe UI",system-ui,sans-serif';
 
 const flat = (w, h) => { const g = new THREE.PlaneGeometry(w, h); g.rotateX(-Math.PI/2); return g; };
@@ -2385,29 +2403,40 @@ const screenMat = new THREE.MeshStandardMaterial({ color:0x000000, metalness:0, 
 const screenMesh = new THREE.Mesh(flat(SCR.w, SCR.h), screenMat);
 screenMesh.position.set(SCR.cx, 1.0024, SCR.cz); topGrp.add(screenMesh);
 
-/* ---------- 프로젝터 개구부 · 렌즈 ---------- */
+/* ---------- 프로젝터 : 45° 통로 바닥의 렌즈 어셈블리 ---------- */
+const _qAx = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), SAX);     // +Z → 통로 축
+const _qCy = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), SAX);     // 원통(+Y) → 통로 축
+function onAxis(mesh, dist, q){ mesh.quaternion.copy(q || _qAx); mesh.position.copy(SHAFT_BOT).addScaledVector(SAX, dist); topGrp.add(mesh); return mesh; }
+// 통로 안쪽 벽 : 짙은 그라파이트 아노다이징 (윗면 헤어라인 금속과 대비되어 45°로 파인 깊이가 보이게)
 {
-  const apMat = new THREE.MeshStandardMaterial({ color:0x010102, metalness:0.2, roughness:0.55, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 });
-  const ap = new THREE.Mesh(flat(PJA.w, PJA.d), apMat); ap.position.set(PJA.x, 1.0015, PJA.z); topGrp.add(ap);
-  // 안쪽으로 꺾여 들어간 모서리처럼 보이는 어두운 금속 띠
-  const chMat = new THREE.MeshStandardMaterial({ color:0x3a3d42, metalness:1, roughness:0.38, envMapIntensity:1.1, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-3 });
-  const t = 0.018;
-  [[0, -PJA.d/2 + t/2, PJA.w, t], [0, PJA.d/2 - t/2, PJA.w, t], [-PJA.w/2 + t/2, 0, t, PJA.d], [PJA.w/2 - t/2, 0, t, PJA.d]].forEach(([x, z, w, d]) => {
-    const m = new THREE.Mesh(flat(w, d), chMat); m.position.set(PJA.x + x, 1.0019, PJA.z + z); topGrp.add(m);
-  });
+  const S = SHAFT, yF = 1 - S.a, zF = S.zf + S.a, yB = 1 - S.b, zB = S.zb + S.b;
+  const linerMat = new THREE.MeshStandardMaterial({ color:0x121316, metalness:0.55, roughness:0.62, envMapIntensity:0.22, side:THREE.DoubleSide,
+    polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 });
+  const quad = (a, b, c, d) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, linerMat); m.receiveShadow = true; topGrp.add(m);
+  };
+  quad([S.x0, 1, S.zb], [S.x1, 1, S.zb], [S.x1, yB, zB], [S.x0, yB, zB]);      // 뒤 벽 (45°, 정면에서 보이는 면)
+  quad([S.x0, 1, S.zf], [S.x1, 1, S.zf], [S.x1, yF, zF], [S.x0, yF, zF]);      // 앞 벽 (45°)
+  [S.x0, S.x1].forEach(x => quad([x, 1, S.zb], [x, 1, S.zf], [x, yF, zF], [x, yB, zB]));   // 양 옆 벽
 }
-const ringGeo = new THREE.RingGeometry(0.050, 0.072, 64); ringGeo.rotateX(-Math.PI/2);
-const lensRing = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color:0x8d9097, metalness:1, roughness:0.22, envMapIntensity:1.3,
-  polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-5 }));
-lensRing.position.copy(LENS); topGrp.add(lensRing);
-const discGeo = new THREE.CircleGeometry(0.050, 64); discGeo.rotateX(-Math.PI/2);
-const lensGlass = new THREE.Mesh(discGeo, new THREE.MeshPhysicalMaterial({ color:0x0a1020, metalness:0, roughness:0.03, clearcoat:1, clearcoatRoughness:0.02,
-  envMapIntensity:1.6, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-5 }));
-lensGlass.position.copy(LENS); topGrp.add(lensGlass);
-const coreGeo = new THREE.CircleGeometry(0.030, 48); coreGeo.rotateX(-Math.PI/2);
-const lensCore = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color:0xffe2b8, transparent:true, opacity:0, toneMapped:false, depthWrite:false,
-  blending:THREE.AdditiveBlending }));
-lensCore.position.set(LENS.x, LENS.y + 0.0008, LENS.z); topGrp.add(lensCore);
+// 바닥 하우징 : 무광 블랙
+onAxis(new THREE.Mesh(new THREE.PlaneGeometry(PJA.w - 0.004, 0.198), new THREE.MeshStandardMaterial({ color:0x060607, metalness:0.3, roughness:0.62,
+  polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 })), 0.001);
+// 렌즈 경통 (어두운 금속) + 렌즈 링 + 유리
+const barrel = onAxis(new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.08, 0.05, 48, 1, true), new THREE.MeshStandardMaterial({ color:0x2b2d31, metalness:1, roughness:0.4,
+  envMapIntensity:1.1, side:THREE.DoubleSide })), 0.026, _qCy);
+const lensRing = onAxis(new THREE.Mesh(new THREE.RingGeometry(0.050, 0.074, 64), new THREE.MeshStandardMaterial({ color:0x8d9097, metalness:1, roughness:0.22,
+  envMapIntensity:1.3 })), 0.0515);
+const lensGlass = onAxis(new THREE.Mesh(new THREE.CircleGeometry(0.050, 64), new THREE.MeshPhysicalMaterial({ color:0x0a1020, metalness:0, roughness:0.03,
+  clearcoat:1, clearcoatRoughness:0.02, envMapIntensity:1.6 })), 0.050);
+const lensCore = onAxis(new THREE.Mesh(new THREE.CircleGeometry(0.032, 48), new THREE.MeshBasicMaterial({ color:0xffe2b8, transparent:true, opacity:0,
+  toneMapped:false, depthWrite:false, blending:THREE.AdditiveBlending })), 0.0525);
+// 렌즈 빛이 통로 안쪽 금속 벽을 비춤
+const shaftLight = new THREE.PointLight(0xffe2b8, 0, 0.9, 2);
+shaftLight.position.copy(LENS).addScaledVector(SAX, 0.05); scene.add(shaftLight);
 // 개구부 옆 상태 LED
 const stLedGeo = new THREE.CircleGeometry(0.008, 20); stLedGeo.rotateX(-Math.PI/2);
 const stLed = new THREE.Mesh(stLedGeo, new THREE.MeshBasicMaterial({ color:0x333333, toneMapped:false }));
@@ -2424,7 +2453,7 @@ function radialTex(){
 const RAD = radialTex();
 const lensFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map:RAD, color:0xffe6c4, transparent:true, opacity:0, depthWrite:false,
   blending:THREE.AdditiveBlending, toneMapped:false }));
-lensFlare.position.set(LENS.x, LENS.y + 0.03, LENS.z); lensFlare.scale.set(0.42, 0.42, 1); topGrp.add(lensFlare);
+lensFlare.position.copy(LENS).addScaledVector(SAX, 0.02); lensFlare.scale.set(0.34, 0.34, 1); topGrp.add(lensFlare);
 
 /* ---------- 벽과 투사 화면 ---------- */
 const pjCv = document.createElement('canvas'); pjCv.width = 1024; pjCv.height = 576;
@@ -2469,7 +2498,7 @@ const beamMat = new THREE.ShaderMaterial({
 });
 {
   const pos = [], tt = [];
-  const tip = new THREE.Vector3(LENS.x, LENS.y + 0.004, LENS.z);
+  const tip = LENS.clone().addScaledVector(SAX, 0.004);
   for (let i = 0; i < 4; i++){
     const a = corners[i], b = corners[(i + 1) % 4];
     pos.push(tip.x, tip.y, tip.z, a.x, a.y, a.z, b.x, b.y, b.z); tt.push(0, 1, 1);
@@ -2787,6 +2816,7 @@ function updateProjector(dt, now){
   dustMat.opacity = on*0.55;
   lensCore.material.opacity = on; lensCore.material.color.copy(_avg);
   lensFlare.material.opacity = on*0.85; lensFlare.material.color.copy(_avg);
+  shaftLight.intensity = on*0.35; shaftLight.color.copy(_avg);
   stLed.material.color.set(PJ.on ? curLed : '#2a2c30');
   if (vis){
     updateDust(now/1000);
