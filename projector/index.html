@@ -2560,15 +2560,17 @@ function onAxis(mesh, dist, q){ mesh.quaternion.copy(q || _qAx); mesh.position.c
   const S = SHAFT, yF = 1 - S.a, zF = S.zf + S.a, yB = 1 - S.b, zB = S.zb + S.b;
   const linerMat = new THREE.MeshStandardMaterial({ color:0x121316, metalness:0.55, roughness:0.62, envMapIntensity:0.22, side:THREE.DoubleSide,
     polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 });
-  const quad = (a, b, c, d) => {
+  const quad = (a, b, c, d, mat) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, linerMat); m.receiveShadow = true; topGrp.add(m);
+    const m = new THREE.Mesh(g, mat || linerMat); m.receiveShadow = true; topGrp.add(m);
   };
   quad([S.x0, 1, S.zb], [S.x1, 1, S.zb], [S.x1, yB, zB], [S.x0, yB, zB]);      // 뒤 벽 (45°, 정면에서 보이는 면)
   quad([S.x0, 1, S.zf], [S.x1, 1, S.zf], [S.x1, yF, zF], [S.x0, yF, zF]);      // 앞 벽 (45°)
-  [S.x0, S.x1].forEach(x => quad([x, 1, S.zb], [x, 1, S.zf], [x, yF, zF], [x, yB, zB]));   // 양 옆 벽
+  // 양 옆 벽 : 통로 안쪽으로 0.004 들이고 앞당김(polygonOffset) 없이 → 윗면 이음선 사이로 비치는 단차 선 없음
+  const sideMat = linerMat.clone(); sideMat.polygonOffset = false;
+  [[S.x0 + 0.004], [S.x1 - 0.004]].forEach(([x]) => quad([x, 1 - 0.002, S.zb], [x, 1 - 0.002, S.zf], [x, yF, zF], [x, yB, zB], sideMat));
 }
 // 바닥 하우징 : 무광 블랙
 onAxis(new THREE.Mesh(new THREE.PlaneGeometry(PJA.w - 0.004, 0.198), new THREE.MeshStandardMaterial({ color:0x060607, metalness:0.3, roughness:0.62,
