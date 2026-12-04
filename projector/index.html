@@ -296,6 +296,7 @@
   .dock .mic.on{background:#ff5a6a; color:#fff; animation:micPulse 1.6s ease-in-out infinite;}
   @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,90,106,.55);}50%{box-shadow:0 0 0 8px rgba(255,90,106,0);}}
   @media (max-width:380px){ .dock{gap:1px; padding:4px;} .dock .vbtn{padding:12px 8px;} .dock .mic{width:40px; height:40px;} .dock .ai.cmf{padding:0 11px;} }
+  #aiBtn, .panel-wrap{display:none !important;}   /* CMF 변경 버튼 · 메뉴 삭제 */
   .dock .ai.cmf{width:auto; height:44px; padding:0 15px; border-radius:999px; background:rgba(255,255,255,.1); border:0;}
   .dock .ai.cmf::before{display:none;}
   .dock .ai.cmf.on{background:rgba(236,241,248,.94);}
@@ -3201,7 +3202,7 @@ const SPLIT = { a:{ x:0, y:0, w:1, h:1 }, b:{ x:0, y:0, w:1, h:1 }, stacked:fals
 // 조작 보기1 : 기기 윗면 전체(정사각) + 투사 화면(16:9) 두 칸, 바깥·사이 여백을 두고 아래선을 맞춤
 // 윗면 칸은 디스플레이가 이전과 같은 크기로 보이도록, 그 둘레의 금속 윗면·프로젝터 통로까지 넓혀서 보여 줌
 const TOP_SPAN = 2.0;                                      // 윗면 2 × 2 단위를 칸에 꽉 채움 (칸 아래선 = 기기 윗면 아래 모서리)
-const DEV_K = 0.62*TOP_SPAN/(SCR.h*1.12);                  // 윗면 칸 높이 / 투사 화면 칸 높이 (디스플레이 크기 유지)
+const DEV_K = 1;                                           // 윗면 칸 높이 = 투사 화면 칸 높이 (위·아래선 일치)
 function layoutSplit(){
   const w = stage.clientWidth, h = stage.clientHeight;
   const m = Math.round(clamp(Math.min(w, h)*0.06, 18, 64));   // 바깥 여백
