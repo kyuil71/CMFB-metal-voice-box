@@ -3050,12 +3050,12 @@ function drawProjection(now){
     g.fillStyle = '#0b0f17'; g.fillRect(0, 0, W, H);
     if (cov) drawCover(g, cov, 0, 0, W, H);
     const sh = g.createLinearGradient(0, 0, 0, H);
-    sh.addColorStop(0, 'rgba(4,6,10,.15)'); sh.addColorStop(0.45, 'rgba(4,6,10,.25)'); sh.addColorStop(1, 'rgba(4,6,10,.88)');
+    sh.addColorStop(0, 'rgba(4,6,10,.15)'); sh.addColorStop(0.38, 'rgba(4,6,10,.25)'); sh.addColorStop(1, 'rgba(4,6,10,.88)');
     g.fillStyle = sh; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(236,241,248,.78)'; g.font = `700 20px ${FONT}`;
-    g.fillText((loadingKey === curKey ? 'LOADING…' : (playing ? 'NOW PLAYING' : 'PAUSED')) + '   ·   ' + trackStr(), 64, 372);
+    g.fillText((loadingKey === curKey ? 'LOADING…' : (playing ? 'NOW PLAYING' : 'PAUSED')) + '   ·   ' + trackStr(), 64, 318);   // 제목·막대 그래프가 겹치지 않도록 위로
     g.fillStyle = '#fff'; g.font = `700 50px ${FONT}`;
-    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16; g.fillText(fitText(g, nameOf(curKey) || '', W - 128), 62, 430); g.shadowBlur = 0;
+    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16; g.fillText(fitText(g, nameOf(curKey) || '', W - 128), 62, 380); g.shadowBlur = 0;
     const NBAR = 28, bx0 = W - 64 - NBAR*9, base = 470;
     for (let i = 0; i < NBAR; i++){
       const u = i/(NBAR - 1);
