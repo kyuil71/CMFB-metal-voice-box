@@ -3449,6 +3449,21 @@ function mediaToggle(){
   if (!MEDIA_USED.m) return playMusic(curKey);
   togglePlay();
 }
+// 재생 멈춤 · 끄기 : kind = 'video' | 'music' | null(지금 재생 중인 것), off = 끄기(영상은 닫고 투사 화면은 홈으로)
+function stopMedia(kind, off){
+  let did = null;
+  if ((kind === 'video' || !kind) && VID.active && (VIDP || VID.loading || !VID.userPaused || off)){
+    if (off){ vidStop(); if (PJ.on) setProjector(true, 'home', true); if (UI.tab === 'video') UI.tab = 'home'; }
+    else { VID.userPaused = true; try{ VID.el.pause(); }catch(e){} }
+    did = 'video';
+  }
+  if (!did && (kind === 'music' || !kind) && (playing || loadingKey)){
+    playTok++; loadingKey = null; if (playing) pause(); else stopSrc();
+    if (off && PJ.on && PJ.mode === 'music') setProjector(true, 'home', true);
+    did = 'music';
+  }
+  UI.dirty = true; return did;
+}
 function mediaStep(d){ if (VID.active) playVideo(VID.i + d); else playMusic(stepKey(d)); }
 
 { // AI 메뉴 : 영상 목록
@@ -3577,13 +3592,24 @@ function runVoice(raw, heard){
   const t = (raw || '').replace(/\s+/g, ' ').trim(), n = t.replace(/\s+/g, '');
   if (!n) return;
   if (heard && (playing || VIDP) && n.length > 12) return;      // 재생 중에는 짧은 명령만 (스피커 소리·가사 오인식 방지)
-  if (heard && /(멈춰|정지|그만|스톱|중지)/.test(n) && !/^(음악|노래|영상|동영상|뮤직)?(을|를)?(좀)?(멈춰|정지|그만|스톱|중지|일시정지)(해|해줘|해주세요|하기)?$/.test(n)) return;
-  if (heard && !/(날씨|다음|넥스트|이전|앞곡|전곡|지난곡|소리|볼륨|음량|크게|작게|동영상|영상|무비|영화|비디오|프로젝터|음악|뮤직|노래|멈춰|정지|그만|스톱|중지|재생|틀어|플레이)/.test(n)) return;
+  if (heard && !/(날씨|다음|넥스트|이전|앞곡|전곡|지난곡|소리|볼륨|음량|크게|작게|동영상|영상|무비|영화|비디오|프로젝터|음악|뮤직|노래|멈춰|멈춤|멈추|정지|그만|스톱|중지|꺼|끄|끝|재생|틀어|플레이)/.test(n)) return;
   vuText.textContent = '“' + t + '”'; voiceShow(true);
   const VID_W = /(동영상|영상|무비|영화|비디오)/, MUS_W = /(음악|뮤직|노래)/;
   if (/날씨/.test(n)){
     UI.tab = 'home'; UI.dirty = true; if (PJ.on) setProjector(true, 'home', true);
     speak(weatherSentence()); return;
+  }
+  // 프로젝터 끄기 ("프로젝터 꺼줘")
+  if (/프로젝터/.test(n) && /(꺼|끄|오프|off|그만|닫)/i.test(n)){ setProjector(false, null, true); speak('프로젝터를 껐어요.'); return; }
+  // 재생 멈춤 · 끄기 : "재생 꺼줘", "재생 멈춤", "음악 꺼줘", "영상 꺼줘", "동영상 꺼줘", "멈춰", "일시정지", "노래 그만" …
+  const STOP_RE = /^(지금)?(재생|음악|노래|뮤직|동영상|영상|비디오|영화|무비|소리|곡)?(을|를|은|는|좀|중인|하는|것|거)*(일시)?(멈춰|멈춤|멈추|정지|그만|스톱|중지|꺼|끄|끝)/;
+  if (STOP_RE.test(n) && !/(틀어|켜줘|켜|보여|재생해)$/.test(n)){
+    const kind = /(동영상|영상|비디오|영화|무비)/.test(n) ? 'video' : /(음악|노래|뮤직|곡)/.test(n) ? 'music' : null;
+    const off = /(꺼|끄|끝)/.test(n);
+    const did = stopMedia(kind, off);
+    speak(!did ? (kind === 'video' ? '지금 재생 중인 영상이 없어요.' : kind === 'music' ? '지금 재생 중인 음악이 없어요.' : '지금 재생 중인 게 없어요.')
+               : off ? (did === 'video' ? '영상을 껐어요.' : '음악을 껐어요.') : (did === 'video' ? '영상을 멈췄어요.' : '음악을 멈췄어요.'));
+    return;
   }
   if (/(다음|넥스트)/.test(n)){ mediaStep(1); speak(VID.active ? '다음 영상을 재생할게요.' : '다음 곡을 재생할게요.'); return; }
   if (/(이전|앞곡|전곡|지난곡)/.test(n)){ mediaStep(-1); speak(VID.active ? '이전 영상을 재생할게요.' : '이전 곡을 재생할게요.'); return; }
@@ -3601,10 +3627,6 @@ function runVoice(raw, heard){
     speak(m === 'video' ? '프로젝터로 영상을 보여드릴게요.' : m === 'music' ? '프로젝터에 지금 듣는 곡의 커버를 띄울게요.' : '프로젝터를 켰어요. 시계와 날씨를 보여드릴게요.'); return;
   }
   if (MUS_W.test(n)){ UI.tab = 'music'; playMusic('m0'); if (PJ.on) setProjector(true, 'music', true); speak(`${nameOf('m0')}을 재생할게요.`); return; }
-  if (/(멈춰|정지|그만|스톱|중지)/.test(n)){
-    if (VID.active){ if (VIDP) vidToggle(); } else if (playing) pause();
-    speak('멈췄어요.'); return;
-  }
   if (/(재생|틀어|플레이|계속)/.test(n)){ if (!isPlayingNow()) mediaToggle(); speak('재생할게요.'); return; }
   if (!heard) speak('날씨, 음악, 다음 곡, 소리 크게, 영상, 프로젝터라고 말해 보세요.');
 }
