@@ -3372,11 +3372,11 @@ function sampleVideoAvg(now){ if (now - VID.lastAvg < 250) return; VID.lastAvg =
 function vidEl(){
   if (VID.el) return VID.el;
   const v = document.createElement('video');
-  v.crossOrigin = 'anonymous'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
+  v.crossOrigin = 'anonymous'; v.loop = true; v.playsInline = true;   // loop : 선택한 영상만 계속 반복 (다음 영상은 다음 버튼·썸네일·음성 명령으로만) v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
   v.addEventListener('playing', () => { VID.loading = false; UI.dirty = true; });
   v.addEventListener('waiting', () => { VID.loading = true; UI.dirty = true; });
   v.addEventListener('pause', () => { UI.dirty = true; if (VID.active && !VID.userPaused && !v.ended) setTimeout(guardTick, 250); });   // 시스템이 멈춘 경우 바로 재생
-  v.addEventListener('ended', () => { if (VID.active) playVideo(VID.i + 1); });             // 끝나면 다음 영상
+  v.addEventListener('ended', () => { if (VID.active && !VID.userPaused){ v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } });   // loop 가 안 먹는 브라우저 대비 : 같은 영상 처음부터
   v.addEventListener('error', () => { if (!VID.active) return; VID.loading = false; UI.dirty = true; say('영상을 불러오지 못했습니다. 네트워크를 확인해 주세요.'); });
   VID.el = v; return v;
 }
