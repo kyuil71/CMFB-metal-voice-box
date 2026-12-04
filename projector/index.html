@@ -3300,7 +3300,7 @@ const VIDEOS = [
   const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async'; img.src = MEDIA_BASE + 'thumbs/' + id + '.jpg';
   return { id, title, dur, url:MEDIA_BASE + 'videos-tv/' + id + '.mp4', poster:MEDIA_BASE + 'thumbs/' + id + '.jpg', img };
 });
-const VID = { active:false, i:0, el:null, node:null, loading:false, started:0, avg:'#dfe6f2', lastAvg:0 };
+const VID = { active:false, i:0, el:null, node:null, loading:false, started:0, avg:'#dfe6f2', lastAvg:0, userPaused:false };
 const MEDIA_USED = { m:false, v:false };
 function posterOf(i){ const im = VIDEOS[i] && VIDEOS[i].img; return im && im.complete && im.naturalWidth ? im : null; }
 
@@ -3327,7 +3327,7 @@ function vidEl(){
   v.crossOrigin = 'anonymous'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
   v.addEventListener('playing', () => { VID.loading = false; UI.dirty = true; });
   v.addEventListener('waiting', () => { VID.loading = true; UI.dirty = true; });
-  v.addEventListener('pause', () => { UI.dirty = true; });
+  v.addEventListener('pause', () => { UI.dirty = true; if (VID.active && !VID.userPaused && !v.ended) setTimeout(guardTick, 250); });   // 시스템이 멈춘 경우 바로 재생
   v.addEventListener('ended', () => { if (VID.active) playVideo(VID.i + 1); });             // 끝나면 다음 영상
   v.addEventListener('error', () => { if (!VID.active) return; VID.loading = false; UI.dirty = true; say('영상을 불러오지 못했습니다. 네트워크를 확인해 주세요.'); });
   VID.el = v; return v;
@@ -3341,7 +3341,7 @@ function playVideo(i){
   ensureAudio();
   if (playing) pause();
   const n = VIDEOS.length, v = vidEl(); vidRoute();
-  VID.i = ((i % n) + n) % n; VID.active = true; VID.loading = true; VID.started = performance.now(); MEDIA_USED.v = true;
+  VID.i = ((i % n) + n) % n; VID.active = true; VID.loading = true; VID.userPaused = false; VID.started = performance.now(); MEDIA_USED.v = true;
   v.src = VIDEOS[VID.i].url; v.volume = VID.node ? 1 : vol;
   const p = v.play(); if (p && p.catch) p.catch(() => { VID.loading = false; UI.dirty = true; });
   if (actx && actx.state !== 'running') actx.resume().catch(() => {});
@@ -3350,8 +3350,27 @@ function playVideo(i){
   document.querySelectorAll('#segVoice button').forEach(b => b.classList.remove('on'));
   syncVideoList(); stripReveal('video', VID.i);
 }
-function vidToggle(){ const v = VID.el; if (!v) return; if (v.paused){ const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); UI.dirty = true; }
-function vidStop(){ if (VID.el){ try{ VID.el.pause(); }catch(e){} } VID.active = false; VID.loading = false; UI.dirty = true; syncVideoList(); }
+function vidToggle(){ const v = VID.el; if (!v) return; if (v.paused){ VID.userPaused = false; const p = v.play(); if (p && p.catch) p.catch(() => {}); } else { VID.userPaused = true; v.pause(); } UI.dirty = true; }
+function vidStop(){ VID.userPaused = true; if (VID.el){ try{ VID.el.pause(); }catch(e){} } VID.active = false; VID.loading = false; UI.dirty = true; syncVideoList(); }
+/* ---------- 재생 지킴이 ----------
+   휴대폰에서 음성 인식(마이크)이 켜지거나 다시 시작될 때
+   · iPhone : 오디오 세션이 녹음 모드로 바뀌며 AudioContext 가 'interrupted / suspended' 로 멈춤 → 음악이 멈춤
+   · 안드로이드 : 음성 인식이 오디오 포커스를 가져가며 브라우저가 <video> 를 일시정지 → 영상이 멈춤
+   사용자가 직접 멈춘 것이 아니면 곧바로 다시 재생한다. */
+const GUARD = { tries:0, since:0 };
+function guardTick(){
+  const now = performance.now();
+  if (now - GUARD.since > 10000){ GUARD.since = now; GUARD.tries = 0; }
+  if (document.hidden || GUARD.tries > 12) return;
+  if (actx && actx.state !== 'running' && (playing || (VID.active && !VID.userPaused))){
+    GUARD.tries++; const p = actx.resume(); if (p && p.catch) p.catch(() => {});
+  }
+  const v = VID.el;
+  if (VID.active && v && !VID.userPaused && v.paused && !v.ended && v.readyState >= 2){
+    GUARD.tries++; const p = v.play(); if (p && p.catch) p.catch(() => {});
+  }
+}
+setInterval(guardTick, 600);
 function stepKey(d){ const i = MUSIC[curKey] ? MUSIC[curKey].i : 0, n = MUSIC_LIST.length; return 'm' + (((i + d) % n) + n) % n; }
 function playMusic(k){
   if (VID.active) vidStop();
@@ -3495,6 +3514,8 @@ function weatherSentence(){
 function runVoice(raw, heard){
   const t = (raw || '').replace(/\s+/g, ' ').trim(), n = t.replace(/\s+/g, '');
   if (!n) return;
+  if (heard && (playing || VIDP) && n.length > 12) return;      // 재생 중에는 짧은 명령만 (스피커 소리·가사 오인식 방지)
+  if (heard && /(멈춰|정지|그만|스톱|중지)/.test(n) && !/^(음악|노래|영상|동영상|뮤직)?(을|를)?(좀)?(멈춰|정지|그만|스톱|중지|일시정지)(해|해줘|해주세요|하기)?$/.test(n)) return;
   if (heard && !/(날씨|다음|넥스트|이전|앞곡|전곡|지난곡|소리|볼륨|음량|크게|작게|동영상|영상|무비|영화|비디오|프로젝터|음악|뮤직|노래|멈춰|정지|그만|스톱|중지|재생|틀어|플레이)/.test(n)) return;
   vuText.textContent = '“' + t + '”'; voiceShow(true);
   const VID_W = /(동영상|영상|무비|영화|비디오)/, MUS_W = /(음악|뮤직|노래)/;
