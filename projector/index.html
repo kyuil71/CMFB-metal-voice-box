@@ -3398,10 +3398,10 @@ function mediaStep(d){ if (VID.active) playVideo(VID.i + d); else playMusic(step
 /* =====================================================================
    음성 명령 : 마이크 버튼 없이 항상 듣기 (한국어 연속 인식 → 명령어가 들리면 실행 · 음성으로 대답)
    ===================================================================== */
-// 휴대폰(폴드 포함) : 마이크 버튼을 누르지 않아도 자동으로 듣기 / PC : 마이크 버튼을 누른 뒤에만 듣기
+// PC · 휴대폰 모두 : 마이크 버튼을 누른 뒤에만 듣기 (다시 누르면 끔)
 const IS_PHONE = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPod|iPad|Mobile/i.test(navigator.userAgent) ||
   (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
-const VOICE = { enabled:IS_PHONE, active:false, rec:null, muteUntil:0, supported:true, denied:false, restartT:0, hideT:0 };
+const VOICE = { enabled:false, active:false, rec:null, muteUntil:0, supported:true, denied:false, restartT:0, hideT:0 };
 const vuEl = $('voiceUI'), vuText = $('vuText'), vuReply = $('vuReply'), micBtn = $('micBtn');
 const VOICE_CHIPS = ['오늘 날씨', '음악 틀어줘', '다음 곡', '이전 곡', '소리 크게', '소리 작게', '영상 보여줘', '프로젝터 켜줘', '멈춰'];
 $('vuChips').innerHTML = VOICE_CHIPS.map(c => `<button>${c}</button>`).join('');
@@ -3458,11 +3458,6 @@ micBtn.addEventListener('click', e => {
   else { unlisten(); voiceNote('음성 인식을 껐어요', false, 1500); }
   micSync();
 });
-if (IS_PHONE){
-  // 휴대폰 : 처음 화면을 만질 때(권한 요청에 필요한 사용자 동작) 자동으로 듣기 시작
-  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function once(){ document.removeEventListener(ev, once, true); listen(); }, true));
-  setTimeout(listen, 800);
-}
 document.addEventListener('visibilitychange', () => { if (document.hidden) unlisten(); else if (VOICE.enabled) listen(); });
 micSync();
 document.addEventListener('pointerdown', e => { if (!vuEl.contains(e.target) && !micBtn.contains(e.target)) voiceShow(false); }, true);
