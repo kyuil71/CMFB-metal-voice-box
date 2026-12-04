@@ -2130,7 +2130,7 @@ function applyLed(k){
 }
 U.uBlue.value.copy(blueLin);
 const VIEWS = { front:{ yaw:0, pitch:0.03 }, angle:{ yaw:0.46, pitch:0.36 }, side:{ yaw:1.02, pitch:0.22 }, top:{ yaw:0.12, pitch:0.98 } };
-const cam = { yaw:0.46, pitch:0.36, ty:0.46, tp:0.36, dist:7.2, zoom:1, tz:1 };
+const cam = { yaw:0.46, pitch:0.36, ty:0.46, tp:0.36, dist:7.2, zoom:1.25, tz:1.25 };   // 처음 실행 = 제품 보기 시점
 const ZMIN = 0.55, ZMAX = 1.9;   // 확대(작을수록 가까이) · 축소 범위
 function setView(k){
   const base = VIEWS[k].yaw, TAU = Math.PI*2;
