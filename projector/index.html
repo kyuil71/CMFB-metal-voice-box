@@ -3189,8 +3189,10 @@ function fixedPose(gp, gt){
 const camA = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
 const camB = new THREE.PerspectiveCamera(34, 1, 0.5, 140);
 const SPLIT = { a:{ x:0, y:0, w:1, h:1 }, b:{ x:0, y:0, w:1, h:1 }, stacked:false };
-// 조작 보기1 : 윗면 디스플레이(5:3) + 투사 화면(16:9) 두 칸, 바깥·사이 여백을 두고 아래선을 맞춤
-const SPLIT_R = 0.62;                                      // 디스플레이 높이 = 투사 화면 높이 × 0.62 (화면이 기기보다 크게)
+// 조작 보기1 : 기기 윗면 전체(정사각) + 투사 화면(16:9) 두 칸, 바깥·사이 여백을 두고 아래선을 맞춤
+// 윗면 칸은 디스플레이가 이전과 같은 크기로 보이도록, 그 둘레의 금속 윗면·프로젝터 통로까지 넓혀서 보여 줌
+const TOP_SPAN = 2.16;                                     // 윗면 2 × 2 단위 + 가장자리 여유
+const DEV_K = 0.62*TOP_SPAN/(SCR.h*1.12);                  // 윗면 칸 높이 / 투사 화면 칸 높이 (디스플레이 크기 유지)
 function layoutSplit(){
   const w = stage.clientWidth, h = stage.clientHeight;
   const m = Math.round(clamp(Math.min(w, h)*0.06, 18, 64));   // 바깥 여백
@@ -3199,17 +3201,17 @@ function layoutSplit(){
   SPLIT.stacked = w/h < 0.8;                                // 일반 휴대폰(세로) : 위아래, PC·폴드 : 좌우
   if (!SPLIT.stacked){
     const gap = Math.round(clamp(w*0.04, 20, 64));
-    let hp = Math.min(H, (Wd - gap)/(SPLIT_R*5/3 + 16/9)), hd = hp*SPLIT_R;
-    const wp = hp*16/9, wd = hd*5/3, x0 = (w - (wd + gap + wp))/2, yb = top + (H + hp)/2;   // 묶음을 가운데 · 아래선 yb
-    SPLIT.a = { x:Math.round(x0), y:Math.round(yb - hd), w:Math.round(wd), h:Math.round(hd) };
-    SPLIT.b = { x:Math.round(x0 + wd + gap), y:Math.round(yb - hp), w:Math.round(wp), h:Math.round(hp) };
+    const hp = Math.min(H/Math.max(1, DEV_K), (Wd - gap)/(DEV_K + 16/9)), sd = hp*DEV_K, wp = hp*16/9;
+    const x0 = (w - (sd + gap + wp))/2, yb = top + (H + Math.max(sd, hp))/2;     // 묶음을 가운데 · 아래선 yb
+    SPLIT.a = { x:Math.round(x0), y:Math.round(yb - sd), w:Math.round(sd), h:Math.round(sd) };
+    SPLIT.b = { x:Math.round(x0 + sd + gap), y:Math.round(yb - hp), w:Math.round(wp), h:Math.round(hp) };
   } else {
     const gap = Math.round(clamp(h*0.035, 18, 44));
-    let wp = Wd, hp = wp*9/16, wd = wp*0.8, hd = wd*3/5;
-    const tot = hp + gap + hd; if (tot > H){ const k = H/tot; wp *= k; hp *= k; wd *= k; hd *= k; }
-    const y0 = top + (H - (hp + gap + hd))/2;
+    let wp = Wd, hp = wp*9/16, sd = wp*0.8*TOP_SPAN/(SCR.w*1.12);
+    const tot = hp + gap + sd; if (tot > H){ const k = H/tot; wp *= k; hp *= k; sd *= k; }
+    const y0 = top + (H - (hp + gap + sd))/2;
     SPLIT.b = { x:Math.round((w - wp)/2), y:Math.round(y0), w:Math.round(wp), h:Math.round(hp) };
-    SPLIT.a = { x:Math.round((w - wd)/2), y:Math.round(y0 + hp + gap), w:Math.round(wd), h:Math.round(hd) };
+    SPLIT.a = { x:Math.round((w - sd)/2), y:Math.round(y0 + hp + gap), w:Math.round(sd), h:Math.round(sd) };
   }
 }
 function fitDist(c, r, spanW, spanH){
@@ -3219,8 +3221,8 @@ function fitDist(c, r, spanW, spanH){
 }
 function placeSplitCams(){
   layoutSplit();
-  const dA = fitDist(camA, SPLIT.a, SCR.w*1.12, SCR.h*1.12);
-  camA.up.set(0, 0, -1); camA.position.set(SCR.cx, 1 + dA, SCR.cz); camA.lookAt(SCR.cx, 1, SCR.cz); camA.updateProjectionMatrix();
+  const dA = fitDist(camA, SPLIT.a, TOP_SPAN, TOP_SPAN);     // 윗면 가운데에서 내려다봄
+  camA.up.set(0, 0, -1); camA.position.set(0, 1 + dA, 0); camA.lookAt(0, 1, 0); camA.updateProjectionMatrix();
   const dB = fitDist(camB, SPLIT.b, PROJ.w, PROJ.h);
   camB.position.set(PROJ.cx, PROJ.cy, WALL_Z + dB); camB.lookAt(PROJ.cx, PROJ.cy, WALL_Z); camB.updateProjectionMatrix();
 }
@@ -3506,7 +3508,7 @@ syncUI(); syncVol();
 setBehavior('responsive'); setExperienceMode(false);
 say('윗면에 <b>5인치 터치스크린</b>과 <b>프로젝터</b>가 들어간 버전입니다. 윗면 화면을 탭해 깨운 뒤 프로젝터를 켜 보세요.');
 requestAnimationFrame(t => { last = t; $('loading').classList.add('hide'); requestAnimationFrame(frame); });
-window.__pj = { SPLIT, setMode, runVoice, playVideo, playMusic, VID, get mode(){ return VIEWMODE; }, PJ, UI, setProjector, topHit, screenTap, setView, cam, camera };
+window.__pj = { SPLIT, camA, setMode, runVoice, playVideo, playMusic, VID, get mode(){ return VIEWMODE; }, PJ, UI, setProjector, topHit, screenTap, setView, cam, camera };
 window.__vb = { THREE, scene, renderer, renderPath:HQ_RENDER_PATH, pcGPU: PC_GPU, isMobile:_isMobile, get renderDpr(){ return renderer.getPixelRatio(); }, tiles, ext, tgt, gtg, band, get env(){ return env; }, set env(v){ env = v; }, F, trail, setVolume, get vol(){ return vol; }, computeTargets, stepTiles, writeTiles, cam };
 })();
 </script>
