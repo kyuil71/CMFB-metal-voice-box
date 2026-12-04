@@ -2906,7 +2906,7 @@ function drawMediaTab(g, now, led, kind){
   const S = STRIP, sc = UI.sc[kind] = clampScroll(kind, UI.sc[kind]);
   g.save(); g.beginPath(); g.rect(S.x, S.y - 8, S.w, S.h + 16); g.clip();
   items.forEach(([title, img, cur, fn], i) => {
-    const x0 = S.x + i*(S.tw + S.gap) - sc, y0 = S.y;
+    const x0 = S.x + S.pad + i*(S.tw + S.gap) - sc, y0 = S.y;
     if (x0 > S.x + S.w || x0 + S.tw < S.x) return;
     const pr = btn(kind + '_' + i, Math.max(S.x, x0), y0, Math.min(x0 + S.tw, S.x + S.w) - Math.max(S.x, x0), S.h, fn);
     g.save(); rr(g, x0, y0, S.tw, S.th, 12); g.clip();
@@ -2937,12 +2937,12 @@ function drawMediaTab(g, now, led, kind){
     g.fillStyle = 'rgba(255,255,255,.45)'; rr(g, bx, 346, bw, 4, 2); g.fill();
   }
 }
-const STRIP = { x:24, y:156, w:752, tw:236, th:133, gap:14, h:166 };
+const STRIP = { x:24, y:156, w:752, tw:236, th:133, gap:14, h:166, pad:4 };   // pad : 양 끝 썸네일의 선택 테두리(3px)가 잘리지 않도록
 function stripCount(kind){ return kind === 'video' ? VIDEOS.length : MUSIC_LIST.length; }
-function stripMax(kind){ return Math.max(0, stripCount(kind)*(STRIP.tw + STRIP.gap) - STRIP.gap - STRIP.w); }
+function stripMax(kind){ return Math.max(0, stripCount(kind)*(STRIP.tw + STRIP.gap) - STRIP.gap + 2*STRIP.pad - STRIP.w); }
 function clampScroll(kind, v){ return clamp(v || 0, 0, stripMax(kind)); }
 function stripReveal(kind, i){      // 선택한 썸네일이 보이도록 부드럽게 이동
-  const x = i*(STRIP.tw + STRIP.gap), sc = UI.sc[kind] || 0;
+  const x = STRIP.pad + i*(STRIP.tw + STRIP.gap), sc = UI.sc[kind] || 0;
   let t = sc; if (x < sc) t = x - 20; else if (x + STRIP.tw > sc + STRIP.w) t = x + STRIP.tw - STRIP.w + 20;
   UI.scT[kind] = clampScroll(kind, t);
 }
