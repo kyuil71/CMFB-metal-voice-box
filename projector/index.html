@@ -288,12 +288,19 @@
   .panel{max-height:min(60dvh, 520px); overflow-y:auto; margin:0 !important; border-radius:18px !important; border-bottom:1px solid var(--line) !important;
     background:rgba(20,26,38,.9) !important; -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
     padding:12px !important; gap:8px !important; box-shadow:0 18px 40px rgba(0,0,0,.5);}
-  .dock .vbtn .sm{display:none;}
-  @media (max-width:520px){ .dock .vbtn .lg{display:none;} .dock .vbtn .sm{display:inline;} }
-  @media (max-width:360px){ .dock{gap:1px; padding:4px;} .dock .vbtn{padding:12px 9px;} }
-  .dock .ai.cmf{width:auto; min-width:58px; padding:0 14px; border-radius:999px;}
-  .dock .ai.cmf::before{border-radius:999px;}
-  .cmf-t{position:relative; font-size:16px; font-weight:800; letter-spacing:.06em; color:#fff;}
+  .dock .vbtn .sm, .dock .cmf .sm{display:none;}
+  @media (max-width:520px){ .dock .vbtn .lg, .dock .cmf .lg{display:none;} .dock .vbtn .sm, .dock .cmf .sm{display:inline;} }
+  .dock .mic{width:44px; height:44px; flex:none; border-radius:50%; border:0; cursor:pointer; color:#e9edf3; background:rgba(255,255,255,.1);
+    display:flex; align-items:center; justify-content:center; margin-left:3px; transition:background .15s, color .15s;}
+  .dock .mic.wait{background:rgba(255,90,106,.35);}
+  .dock .mic.on{background:#ff5a6a; color:#fff; animation:micPulse 1.6s ease-in-out infinite;}
+  @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,90,106,.55);}50%{box-shadow:0 0 0 8px rgba(255,90,106,0);}}
+  @media (max-width:380px){ .dock{gap:1px; padding:4px;} .dock .vbtn{padding:12px 8px;} .dock .mic{width:40px; height:40px;} .dock .ai.cmf{padding:0 11px;} }
+  .dock .ai.cmf{width:auto; height:44px; padding:0 15px; border-radius:999px; background:rgba(255,255,255,.1); border:0;}
+  .dock .ai.cmf::before{display:none;}
+  .dock .ai.cmf.on{background:rgba(236,241,248,.94);}
+  .dock .ai.cmf.on .cmf-t{color:#0b0e14;}
+  .cmf-t{position:relative; font-size:16px; font-weight:700; letter-spacing:-.2px; color:#fff; white-space:nowrap;}
   .voice-pill{position:fixed; left:calc(12px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); z-index:21; display:flex; align-items:center; gap:8px;
     font-family:inherit; font-size:14px; font-weight:600; color:rgba(223,230,242,.8); background:rgba(16,20,30,.66); border:1px solid rgba(255,255,255,.12);
     border-radius:999px; padding:8px 13px 8px 11px; cursor:pointer; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); max-width:calc(100vw - 80px);
@@ -302,7 +309,7 @@
   .voice-pill.on .vp-dot{background:#ff5a6a; animation:vpPulse 1.6s ease-in-out infinite;}
   .voice-pill.off{color:rgba(223,230,242,.5);}
   @keyframes vpPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,90,106,.6);}50%{box-shadow:0 0 0 6px rgba(255,90,106,0);}}
-  .voice-ui{position:fixed; left:50%; top:calc(58px + env(safe-area-inset-top)); transform:translate(-50%, -8px); z-index:21; width:min(560px, calc(100vw - 20px));
+  .voice-ui{position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translate(-50%, -8px); z-index:21; width:min(560px, calc(100vw - 20px));
     background:rgba(16,20,30,.86); border:1px solid rgba(255,255,255,.14); border-radius:18px; padding:12px 14px;
     -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:0 14px 34px rgba(0,0,0,.5);
     opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; color:#e9edf3;}
@@ -335,7 +342,6 @@
     <span id="fsTxt">전체 화면</span></button>
 </header>
 
-<button class="voice-pill" id="voicePill" aria-label="음성 명령 켜기·끄기"><span class="vp-dot"></span><span id="vpText">음성 준비 중…</span></button>
 <div class="voice-ui" id="voiceUI" role="status" aria-live="polite">
   <div class="vu-top"><span class="vu-dot"></span><span id="vuText">듣고 있어요…</span></div>
   <div class="vu-reply" id="vuReply"></div>
@@ -346,8 +352,11 @@
   <button class="vbtn" data-v="op1"><span class="lg">조작 보기1</span><span class="sm">조작1</span></button>
   <button class="vbtn" data-v="op2"><span class="lg">조작 보기2</span><span class="sm">조작2</span></button>
   <button class="vbtn" data-v="full"><span class="lg">전체 보기</span><span class="sm">전체</span></button>
-  <button class="ai cmf" id="aiBtn" aria-label="CMF 메뉴" aria-expanded="false">
-    <span class="cmf-t">CMF</span>
+  <button class="mic" id="micBtn" aria-label="음성 명령" aria-pressed="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+  </button>
+  <button class="ai cmf" id="aiBtn" aria-label="CMF 변경 메뉴" aria-expanded="false">
+    <span class="cmf-t"><span class="lg">CMF 변경</span><span class="sm">CMF</span></span>
   </button>
 </nav>
 
@@ -1443,6 +1452,7 @@ async function play(){
   syncUI(); say(`<b>${nameOf(curKey)}</b> 재생 중. 소리에 따라 인터렉티브하게 반응합니다.`);
   prefetchNext();
   if (PJ.on && PJ.mode !== 'music') setProjector(true, 'music', true);
+  if (MUSIC[k]) stripReveal('music', MUSIC[k].i);
   UI.dirty = true;
   if (actx.state !== 'running') say('소리가 나지 않으면 화면을 한 번 더 탭하고, 기기 볼륨을 확인해 주세요.');
 }
@@ -2128,7 +2138,7 @@ function setView(k){
   document.querySelectorAll('#segView button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
 }
 const _gp2 = new THREE.Vector3(), _gt2 = new THREE.Vector3();
-var PJCAM = { k:0, far:4.6, ty:5.9, tz:-3.9 };   // 전체 보기 : 50인치 화면과 박스를 함께 담는 시점
+var PJCAM = { k:0, far:4.3, ty:5.9, tz:-2.6 };   // 전체 보기 : 50인치 화면과 박스를 함께 담는 시점
 function placeCamera(dt){
   const t = 1 - Math.exp(-dt/0.28);
   cam.yaw += (cam.ty-cam.yaw)*t; cam.pitch += (cam.tp-cam.pitch)*t;
@@ -2509,9 +2519,10 @@ const PJ = { on:false, mode:'home', k:0, boot:1, last:0 };
 const UI = { idle:false, tab:'home', sc:{ music:0, video:0 }, scT:{ music:null, video:null }, vel:0, drag:null, lastTouch:0, press:null, pressT:0, ripple:null, dirty:true, lastDraw:0, btns:[] };
 const SHAFT_BOT = new THREE.Vector3(PJA.x, 1 - (SHAFT.a + SHAFT.b)/2, (SHAFT.zf + SHAFT.a + SHAFT.zb + SHAFT.b)/2);   // 통로 바닥 중심
 const LENS = SHAFT_BOT.clone().addScaledVector(SAX, 0.052);           // 렌즈 앞면
-const THROW_Z = 8;                                                       // 렌즈에서 벽까지 수평 거리 8 단위 = 48 cm
+const THROW_Z = 4;                                                       // 렌즈에서 벽까지 수평 거리 4 단위 = 24 cm (이전 48 cm의 절반)
+const PROJ_RISE = 8;                                                     // 투사 화면 중심 높이는 그대로 (렌즈 위 8 단위 = 48 cm)
 const WALL_Z = LENS.z - THROW_Z;
-const PROJ = { cx:LENS.x, cy:LENS.y + THROW_Z, w:1106.90*MMU, h:622.63*MMU };   // 50인치 16:9 = 1107 × 623 mm, 45° 축이 닿는 점이 화면 중심
+const PROJ = { cx:LENS.x, cy:LENS.y + PROJ_RISE, w:1106.90*MMU, h:622.63*MMU };   // 50인치 16:9 = 1107 × 623 mm, 45° 축이 닿는 점이 화면 중심
 const FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Segoe UI",system-ui,sans-serif';
 
 const flat = (w, h) => { const g = new THREE.PlaneGeometry(w, h); g.rotateX(-Math.PI/2); return g; };
@@ -3169,29 +3180,27 @@ function updateProjector(dt, now){
    보기 모드 : 제품 보기 · 조작 시점1(화면 분할) · 조작 시점2(퍼스펙티브)
    ===================================================================== */
 var VIEWMODE = 'product';
-// 회전·정면 조작이 되는 보기 (제품 보기 · 전체 보기) / 고정 시점에서 윗면 화면만 터치 (조작 보기1 · 2)
-function freeView(){ return VIEWMODE === 'product' || VIEWMODE === 'full'; }
+// 회전·확대·정면 조작이 되는 보기 (제품 보기 · 조작 보기2 · 전체 보기) / 조작 보기1은 고정 화면에서 윗면 화면만 터치
+function freeView(){ return VIEWMODE === 'product' || VIEWMODE === 'full' || VIEWMODE === 'op2'; }
 const CAMS = { p:new THREE.Vector3(), t:new THREE.Vector3(), init:false };
 const _gp = new THREE.Vector3(), _gt = new THREE.Vector3();
-// 고정 시점 : x·y·z = 카메라 위치, yaw = 좌우 방향(+ = 왼쪽을 봄), pitch = 위아래(도), fov = 세로 화각
-// 조작 보기2 : 앞쪽 위에서 윗면 디스플레이를 크게, 위쪽에 투사 화면 아랫부분
-const POSES = {
-  op2:{ tall:{ x:0, y:2.5, z:2.3, yaw:0, pitch:-16, fov:80 }, wide:{ x:0, y:2.3, z:2.1, yaw:0, pitch:-13, fov:70 } }
-};
-function fixedPose(gp, gt){
-  const a = stage.clientWidth/Math.max(1, stage.clientHeight);
-  const P = POSES[VIEWMODE][a < 0.8 ? 'tall' : 'wide'], pr = P.pitch*Math.PI/180, yr = P.yaw*Math.PI/180;
-  gp.set(P.x, P.y, P.z);
-  gt.set(P.x - Math.sin(yr)*10, P.y + Math.tan(pr)*10, P.z - Math.cos(yr)*10);
+// 조작 보기2 : 앞쪽 위에서 윗면 디스플레이를 크게 · 위쪽에 투사 화면 아랫부분 · 정면 일부
+// T = 회전 중심, d = 거리(제품이 이전의 80% 크기로 보이도록 1.25배), pitch = 처음 내려다보는 각도, fov = 세로 화각 — 드래그로 360° 회전, 핀치·휠로 확대·축소
+const OP2 = { tall:{ T:[0, 1.67, -0.58], d:3.75, pitch:16, fov:80 }, wide:{ T:[0, 1.62, -0.82], d:3.75, pitch:13, fov:70 } };
+function op2P(){ return OP2[stage.clientWidth/Math.max(1, stage.clientHeight) < 0.8 ? 'tall' : 'wide']; }
+function op2Pose(gp, gt){
+  const P = op2P(), d = P.d*cam.zoom, cp = Math.cos(cam.pitch);
+  gt.set(P.T[0], P.T[1], P.T[2]);
+  gp.set(P.T[0] + d*cp*Math.sin(cam.yaw), P.T[1] + d*Math.sin(cam.pitch), P.T[2] + d*cp*Math.cos(cam.yaw));
   return P.fov;
 }
-// 조작 시점1 : 윗면 디스플레이(위에서 내려다봄) + 투사 화면(정면) 두 화면
+// 조작 보기1 : 윗면 카메라(위에서 내려다봄) + 투사 화면 카메라(정면)
 const camA = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
 const camB = new THREE.PerspectiveCamera(34, 1, 0.5, 140);
 const SPLIT = { a:{ x:0, y:0, w:1, h:1 }, b:{ x:0, y:0, w:1, h:1 }, stacked:false };
 // 조작 보기1 : 기기 윗면 전체(정사각) + 투사 화면(16:9) 두 칸, 바깥·사이 여백을 두고 아래선을 맞춤
 // 윗면 칸은 디스플레이가 이전과 같은 크기로 보이도록, 그 둘레의 금속 윗면·프로젝터 통로까지 넓혀서 보여 줌
-const TOP_SPAN = 2.16;                                     // 윗면 2 × 2 단위 + 가장자리 여유
+const TOP_SPAN = 2.0;                                      // 윗면 2 × 2 단위를 칸에 꽉 채움 (칸 아래선 = 기기 윗면 아래 모서리)
 const DEV_K = 0.62*TOP_SPAN/(SCR.h*1.12);                  // 윗면 칸 높이 / 투사 화면 칸 높이 (디스플레이 크기 유지)
 function layoutSplit(){
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -3245,7 +3254,7 @@ function renderSplit(){
 // 모드별 카메라 목표 → 부드럽게 따라감
 function blendCamera(dt, orbitPos, orbitTgt){
   let fov = 28;
-  if (POSES[VIEWMODE]) fov = fixedPose(_gp, _gt); else { _gp.copy(orbitPos); _gt.copy(orbitTgt); }
+  if (VIEWMODE === 'op2') fov = op2Pose(_gp, _gt); else { _gp.copy(orbitPos); _gt.copy(orbitTgt); }
   const k = 1 - Math.exp(-dt/(freeView() && orbit.on ? 0.05 : 0.2));
   if (!CAMS.init){ CAMS.p.copy(_gp); CAMS.t.copy(_gt); CAMS.init = true; }
   CAMS.p.lerp(_gp, k); CAMS.t.lerp(_gt, k);
@@ -3256,7 +3265,8 @@ function setMode(v){
   VIEWMODE = v;
   document.querySelectorAll('#dock [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   sinkNow(); orbit.on = false; GIZ.drag = false; GIZ.hover = false;
-  if (v === 'product'){ setView('angle'); cam.tz = 1; }
+  if (v === 'product'){ setView('angle'); cam.tz = 1.25; }                          // 제품을 이전의 80% 크기로
+  else if (v === 'op2'){ cam.ty = 0; cam.tp = op2P().pitch*Math.PI/180; cam.tz = 1; }
   else if (v === 'full'){ setView('angle'); cam.tz = 1; if (!PJ.on) setProjector(true, autoProjMode(), true); }
   else if (!PJ.on) setProjector(true, autoProjMode(), true);
   UI.dirty = true; UI.lastTouch = performance.now();
@@ -3366,27 +3376,34 @@ function mediaStep(d){ if (VID.active) playVideo(VID.i + d); else playMusic(step
 /* =====================================================================
    음성 명령 : 마이크 버튼 없이 항상 듣기 (한국어 연속 인식 → 명령어가 들리면 실행 · 음성으로 대답)
    ===================================================================== */
-const VOICE = { enabled:true, active:false, rec:null, muteUntil:0, supported:true, denied:false, restartT:0, hideT:0 };
-const vuEl = $('voiceUI'), vuText = $('vuText'), vuReply = $('vuReply'), vPill = $('voicePill'), vPillTx = $('vpText');
+// 휴대폰(폴드 포함) : 마이크 버튼을 누르지 않아도 자동으로 듣기 / PC : 마이크 버튼을 누른 뒤에만 듣기
+const IS_PHONE = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPod|iPad|Mobile/i.test(navigator.userAgent) ||
+  (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
+const VOICE = { enabled:IS_PHONE, active:false, rec:null, muteUntil:0, supported:true, denied:false, restartT:0, hideT:0 };
+const vuEl = $('voiceUI'), vuText = $('vuText'), vuReply = $('vuReply'), micBtn = $('micBtn');
 const VOICE_CHIPS = ['오늘 날씨', '음악 틀어줘', '다음 곡', '이전 곡', '소리 크게', '소리 작게', '영상 보여줘', '프로젝터 켜줘', '멈춰'];
 $('vuChips').innerHTML = VOICE_CHIPS.map(c => `<button>${c}</button>`).join('');
 $('vuChips').querySelectorAll('button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); ensureAudio(); runVoice(b.textContent); }));
-function pillSync(){
-  vPill.classList.toggle('on', VOICE.active); vPill.classList.toggle('off', !VOICE.enabled || !VOICE.supported || VOICE.denied);
-  vPillTx.textContent = !VOICE.supported ? '음성 인식 미지원 · 명령 보기' : VOICE.denied ? '마이크 권한 필요 · 탭하여 다시' :
-    !VOICE.enabled ? '음성 꺼짐 · 탭하여 켜기' : VOICE.active ? '듣고 있어요 · “음악”, “영상”, “날씨”' : '음성 준비 중…';
+function micSync(){
+  micBtn.classList.toggle('on', VOICE.active); micBtn.classList.toggle('wait', VOICE.enabled && !VOICE.active && !VOICE.denied);
+  micBtn.setAttribute('aria-pressed', VOICE.enabled ? 'true' : 'false');
+  micBtn.title = !VOICE.supported ? '이 브라우저는 음성 인식을 지원하지 않아요' : VOICE.denied ? '마이크 권한이 필요해요' : VOICE.enabled ? '듣고 있어요 · 누르면 끔' : '누르고 말하기';
   UI.dirty = true;
 }
 function voiceShow(on, chips){ vuEl.classList.toggle('on', on); vuEl.classList.toggle('chips', !!chips); }
+function voiceNote(text, chips, ms){
+  vuText.textContent = text; vuReply.textContent = ''; voiceShow(true, chips);
+  clearTimeout(VOICE.hideT); if (ms) VOICE.hideT = setTimeout(() => voiceShow(false), ms);
+}
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function listen(){
   clearTimeout(VOICE.restartT);
-  if (!SR){ VOICE.supported = false; pillSync(); return; }
+  if (!SR){ VOICE.supported = false; micSync(); return; }
   if (!VOICE.enabled || VOICE.active || VOICE.rec || document.hidden) return;
   try{
     const rec = new SR(); VOICE.rec = rec;
     rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 1;
-    rec.onstart = () => { VOICE.active = true; VOICE.denied = false; pillSync(); };
+    rec.onstart = () => { VOICE.active = true; VOICE.denied = false; micSync(); };
     rec.onresult = e => {
       for (let i = e.resultIndex; i < e.results.length; i++){
         const r = e.results[i]; if (!r.isFinal) continue;
@@ -3396,29 +3413,37 @@ function listen(){
       }
     };
     rec.onerror = e => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ VOICE.denied = true; }
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+        VOICE.denied = true; VOICE.enabled = false;
+        voiceNote('마이크 권한이 필요해요 · 브라우저에서 마이크를 허용한 뒤 마이크 버튼을 다시 눌러 주세요', true);
+      }
     };
     rec.onend = () => {
-      VOICE.rec = null; VOICE.active = false; pillSync();
+      VOICE.rec = null; VOICE.active = false; micSync();
       if (VOICE.enabled && !VOICE.denied) VOICE.restartT = setTimeout(listen, 350);   // 끊기면 다시 듣기
     };
     rec.start();
   }catch(e){ VOICE.rec = null; VOICE.active = false; VOICE.restartT = setTimeout(listen, 1500); }
-  pillSync();
+  micSync();
 }
-function unlisten(){ clearTimeout(VOICE.restartT); if (VOICE.rec){ try{ VOICE.rec.abort(); }catch(e){} } VOICE.rec = null; VOICE.active = false; pillSync(); }
-vPill.addEventListener('click', e => {
+function unlisten(){ clearTimeout(VOICE.restartT); if (VOICE.rec){ try{ VOICE.rec.abort(); }catch(e){} } VOICE.rec = null; VOICE.active = false; micSync(); }
+micBtn.addEventListener('click', e => {
   e.stopPropagation(); ensureAudio();
-  if (!VOICE.supported){ vuText.textContent = '이 브라우저는 음성 인식을 지원하지 않아요 · 아래 명령을 눌러 보세요'; vuReply.textContent = ''; voiceShow(!vuEl.classList.contains('on'), true); return; }
-  if (VOICE.denied){ VOICE.denied = false; VOICE.enabled = true; listen(); return; }
-  VOICE.enabled = !VOICE.enabled; VOICE.enabled ? listen() : unlisten();
+  if (!SR){ VOICE.supported = false; micSync(); voiceNote('이 브라우저는 음성 인식을 지원하지 않아요 · 아래 명령을 눌러 보세요', true); return; }
+  VOICE.denied = false;
+  VOICE.enabled = !VOICE.enabled;
+  if (VOICE.enabled){ listen(); voiceNote('듣고 있어요 · “음악 틀어줘”, “영상 보여줘”, “오늘 날씨”, “다음 곡”, “소리 크게”, “프로젝터”', false, 3200); }
+  else { unlisten(); voiceNote('음성 인식을 껐어요', false, 1500); }
+  micSync();
 });
-// 처음 화면을 만질 때(권한 요청에 필요한 사용자 동작) 자동으로 듣기 시작, 탭을 다시 보면 재개
-['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function once(){ document.removeEventListener(ev, once, true); listen(); }, true));
+if (IS_PHONE){
+  // 휴대폰 : 처음 화면을 만질 때(권한 요청에 필요한 사용자 동작) 자동으로 듣기 시작
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function once(){ document.removeEventListener(ev, once, true); listen(); }, true));
+  setTimeout(listen, 800);
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) unlisten(); else if (VOICE.enabled) listen(); });
-setTimeout(listen, 800);
-pillSync();
-document.addEventListener('pointerdown', e => { if (!vuEl.contains(e.target) && !vPill.contains(e.target)) voiceShow(false); }, true);
+micSync();
+document.addEventListener('pointerdown', e => { if (!vuEl.contains(e.target) && !micBtn.contains(e.target)) voiceShow(false); }, true);
 
 /* ---------- 썸네일 줄 드래그 ---------- */
 cv.addEventListener('pointermove', e => {
