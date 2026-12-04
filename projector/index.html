@@ -270,7 +270,7 @@
     background:rgba(16,20,30,.74); border:1px solid rgba(255,255,255,.12);
     -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2); box-shadow:0 10px 30px rgba(0,0,0,.45);
     -webkit-user-select:none; user-select:none;}
-  .dock .vbtn{border:0; background:transparent; color:rgba(223,230,242,.72); padding:12px 13px; border-radius:999px; cursor:pointer;
+  .dock .vbtn{border:0; background:transparent; color:rgba(223,230,242,.72); padding:12px 11px; border-radius:999px; cursor:pointer;
     white-space:nowrap; font-family:inherit; font-size:16px; font-weight:600; letter-spacing:-.3px; transition:background .15s, color .15s;}
   .dock .vbtn:hover{color:#fff;}
   .dock .vbtn.on{background:rgba(236,241,248,.94); color:#0b0e14;}
@@ -288,7 +288,26 @@
   .panel{max-height:min(60dvh, 520px); overflow-y:auto; margin:0 !important; border-radius:18px !important; border-bottom:1px solid var(--line) !important;
     background:rgba(20,26,38,.9) !important; -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
     padding:12px !important; gap:8px !important; box-shadow:0 18px 40px rgba(0,0,0,.5);}
-  @media (max-width:400px){ .dock .vbtn{padding:12px 8px;} }
+  .dock .vbtn.num{width:38px; padding:12px 0; text-align:center; font-variant-numeric:tabular-nums;}
+  .dock .dk-lab{font-size:14px; font-weight:600; color:rgba(223,230,242,.45); padding:0 2px 0 6px; white-space:nowrap; border-left:1px solid rgba(255,255,255,.12); margin-left:3px; line-height:28px;}
+  .dock .mic{width:44px; height:44px; flex:none; border-radius:50%; border:1px solid rgba(255,255,255,.14); cursor:pointer; color:#e9edf3; background:rgba(255,255,255,.08);
+    display:flex; align-items:center; justify-content:center; margin-left:3px; transition:background .15s, color .15s;}
+  .dock .mic.on{background:#ff5a6a; color:#fff; border-color:#ff5a6a; animation:micPulse 1.1s ease-in-out infinite;}
+  @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,90,106,.55);}50%{box-shadow:0 0 0 9px rgba(255,90,106,0);}}
+  @media (max-width:400px){ .dock{gap:1px; padding:4px;} .dock .vbtn{padding:12px 8px;} .dock .vbtn.num{width:33px;} .dock .dk-lab{padding:0 1px 0 4px;} .dock .mic, .dock .ai{width:40px; height:40px;} }
+  .voice-ui{position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translate(-50%, -8px); z-index:21; width:min(560px, calc(100vw - 20px));
+    background:rgba(16,20,30,.86); border:1px solid rgba(255,255,255,.14); border-radius:18px; padding:12px 14px;
+    -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:0 14px 34px rgba(0,0,0,.5);
+    opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; color:#e9edf3;}
+  .voice-ui.on{opacity:1; pointer-events:auto; transform:translate(-50%, 0);}
+  .vu-top{display:flex; align-items:center; gap:10px; font-size:16px; font-weight:600; min-height:24px;}
+  .vu-dot{width:10px; height:10px; border-radius:50%; background:#ff5a6a; flex:none; box-shadow:0 0 10px #ff5a6a;}
+  .vu-reply{font-size:16px; line-height:1.45; color:#ffe2b8; margin-top:6px;}
+  .vu-reply:empty{display:none;}
+  .vu-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;}
+  .vu-chips button{font-family:inherit; font-size:14px; font-weight:600; color:#dfe6f2; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+    border-radius:999px; padding:7px 11px; cursor:pointer;}
+  .vu-chips button:hover{background:rgba(255,255,255,.16);}
   .music-list{display:flex !important; overflow-x:auto; overflow-y:hidden; gap:6px !important; padding:5px !important; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; scrollbar-width:thin;}
   .music-list button{flex:0 0 118px !important; display:flex !important; flex-direction:column; align-items:stretch; gap:5px; padding:5px !important; height:auto !important; min-height:0 !important;
     background:transparent; border-radius:9px; scroll-snap-align:start; white-space:normal !important; text-align:left;}
@@ -308,10 +327,22 @@
     <span id="fsTxt">전체 화면</span></button>
 </header>
 
+<div class="voice-ui" id="voiceUI" role="status" aria-live="polite">
+  <div class="vu-top"><span class="vu-dot"></span><span id="vuText">듣고 있어요…</span></div>
+  <div class="vu-reply" id="vuReply"></div>
+  <div class="vu-chips" id="vuChips"></div>
+</div>
 <nav class="dock" id="dock" aria-label="보기 메뉴">
-  <button class="vbtn on" data-v="product">제품 보기</button>
-  <button class="vbtn" data-v="op1">조작 시점1</button>
-  <button class="vbtn" data-v="op2">조작 시점2</button>
+  <button class="vbtn on" data-v="product">제품</button>
+  <button class="vbtn" data-v="full">전체</button>
+  <span class="dk-lab">조작</span>
+  <button class="vbtn num" data-v="op1" aria-label="조작 시점1">1</button>
+  <button class="vbtn num" data-v="op2" aria-label="조작 시점2">2</button>
+  <button class="vbtn num" data-v="op3" aria-label="조작 시점3">3</button>
+  <button class="vbtn num" data-v="op4" aria-label="조작 시점4">4</button>
+  <button class="mic" id="micBtn" aria-label="음성 명령">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+  </button>
   <button class="ai" id="aiBtn" aria-label="AI 메뉴" aria-expanded="false">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" opacity=".75"/></svg>
   </button>
@@ -355,6 +386,11 @@
     </div>
 
 
+    <div class="group">
+      <h2>영상</h2>
+      <div class="seg music-list" id="segVideo"></div>
+    </div>
+
     <div class="group group-vol">
       <div class="slider-row">
         <label for="volDots">볼륨</label>
@@ -385,9 +421,9 @@
       <h2>투사</h2>
       <div class="seg" id="segProj">
         <button data-k="off" class="on">끄기</button>
-        <button data-k="sound">사운드</button>
-        <button data-k="weather">날씨</button>
-        <button data-k="clock">시계</button>
+        <button data-k="home">홈</button>
+        <button data-k="music">뮤직</button>
+        <button data-k="video">영상</button>
       </div>
     </div>
 
@@ -1265,7 +1301,7 @@ const gPtLine = new THREE.LineBasicMaterial({ color:0xffcf94, transparent:true, 
   tip.position.set(0,0,1.22); gScene.add(tip);
 }
 function gizRect(){ const w = stage.clientWidth; return { x:w-GIZ.size-GIZ.pad, y:GIZ.pad, s:GIZ.size }; }
-function inGizmo(cx, cy){ if (VIEWMODE !== 'product') return false; const r = gizRect(); const dx = cx-(r.x+r.s/2), dy = cy-(r.y+r.s/2); return dx*dx+dy*dy < (r.s/2+8)*(r.s/2+8); }
+function inGizmo(cx, cy){ if (!freeView()) return false; const r = gizRect(); const dx = cx-(r.x+r.s/2), dy = cy-(r.y+r.s/2); return dx*dx+dy*dy < (r.s/2+8)*(r.s/2+8); }
 
 /* =====================================================================
    오디오 : 소스(반복) → 게인(실제 볼륨) → 분석기 → 출력
@@ -1387,6 +1423,8 @@ function nameOf(k){ return k === 'user' ? userName : (MUSIC[k] ? MUSIC[k].title 
 function prefetchNext(){ const ks = voiceKeys(), n = ks[(ks.indexOf(curKey) + 1) % ks.length]; if (MUSIC[n] && !buffers[n]) getBuffer(n).catch(() => {}); }
 async function play(){
   ensureAudio();
+  if (VID.active) vidStop();
+  MEDIA_USED.m = true;
   const k = curKey, tok = ++playTok;
   let buf = null;
   if (MUSIC[k] && !buffers[k]){ loadingKey = k; syncUI(); }
@@ -1401,6 +1439,8 @@ async function play(){
   s.start(0, offset); startAt = actx.currentTime - offset; src = s; playing = true;
   syncUI(); say(`<b>${nameOf(curKey)}</b> 재생 중. 소리에 따라 인터렉티브하게 반응합니다.`);
   prefetchNext();
+  if (PJ.on && PJ.mode !== 'music') setProjector(true, 'music', true);
+  UI.dirty = true;
   if (actx.state !== 'running') say('소리가 나지 않으면 화면을 한 번 더 탭하고, 기기 볼륨을 확인해 주세요.');
 }
 function stopSrc(){ if (src){ const s = src; src = null; try{ s.stop(); }catch(e){} } }
@@ -1412,7 +1452,7 @@ function pause(){
   playing = false; stopSrc(); syncUI();
   say('일시정지. 표면을 다시 탭하면 이어서 재생합니다.');
 }
-function togglePlay(){ playing ? pause() : play(); }
+function togglePlay(){ if (VID.active) return vidToggle(); MEDIA_USED.m = true; playing ? pause() : play(); }
 async function selectVoice(k){
   ensureAudio(); pause(); curKey = k; offset = 0;
   document.querySelectorAll('#segVoice button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
@@ -1441,7 +1481,7 @@ const _analysisTarget = new Float32Array(NB);
 let _pitchInterval = 0;
 function analyse(dt){
   const tg = _analysisTarget; tg.fill(0); let e = 0;
-  if (analyser && playing){
+  if (analyser && (playing || VIDP)){
     analyser.getFloatFrequencyData(freqBuf);
     analyser.getFloatTimeDomainData(timeBuf);
     const binHz = actx.sampleRate / analyser.fftSize;
@@ -1462,7 +1502,7 @@ function analyse(dt){
   env += (e-env) * (1 - Math.exp(-dt/(e>env?0.025:0.12)));
   envSlow += (env-envSlow) * (1 - Math.exp(-dt/0.25));
   onsetCool -= dt;
-  if (analyser && playing){
+  if (analyser && (playing || VIDP)){
     // 음높이 자기상관 계산은 CPU 작업입니다. PC에서는 30Hz로 제한하고
     // 이 사이의 부드러운 표면 움직임은 기존 스프링 시뮬레이션이 보간합니다.
     _pitchInterval += dt;
@@ -1610,6 +1650,7 @@ const CLOTH_CX = 0, CLOTH_CY = 0;   // 정중앙 칸
 function isClothCube(){ return MATK === 'cloth' && SHAPE === 'cube'; }
 function voiceKeys(){ return Array.from(document.querySelectorAll('#segVoice button')).map(b => b.dataset.k); }
 function stepChannel(dir){
+  if (VID.active) return playVideo(VID.i + dir);
   const ks = voiceKeys(), i = Math.max(0, ks.indexOf(curKey));
   selectVoice(ks[(i + dir + ks.length) % ks.length]);
 }
@@ -1624,7 +1665,7 @@ const touches = new Map();
 const pinch = { on:false, d0:1, z0:1, used:false };
 function pinchDist(){ const p = Array.from(touches.values()); return Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y) || 1; }
 cv.addEventListener('wheel', e => {
-  e.preventDefault(); if (VIEWMODE !== 'product') return;
+  e.preventDefault(); if (!freeView()) return;
   cam.tz = clamp(cam.tz * Math.exp(e.deltaY*0.0012), ZMIN, ZMAX);
 }, { passive:false });
 cv.addEventListener('pointerdown', e => {
@@ -1633,7 +1674,7 @@ cv.addEventListener('pointerdown', e => {
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
   if (e.pointerType !== 'mouse'){
     touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (touches.size >= 2 && VIEWMODE === 'product'){
+    if (touches.size >= 2 && freeView()){
       // 두 번째 손가락이 닿으면 버튼·볼륨 조작을 멈추고 확대·축소로 전환
       pinch.on = true; pinch.used = true; pinch.d0 = pinchDist(); pinch.z0 = cam.tz;
       F.pressed = false; orbit.on = false; GIZ.drag = false; sinkNow(); setStageCursor();
@@ -1641,7 +1682,7 @@ cv.addEventListener('pointerdown', e => {
     }
   }
   { const th = topHit(e); if (th){ topTap(th); setStageCursor(); e.preventDefault(); return; } }
-  if (VIEWMODE !== 'product'){ e.preventDefault(); return; }
+  if (!freeView()){ e.preventDefault(); return; }
   if (inGizmo(lx, ly)){
     orbit.on = true; orbit.lx = e.clientX; orbit.ly = e.clientY; GIZ.drag = true;
     document.querySelectorAll('#segView button').forEach(b => b.classList.remove('on'));
@@ -1669,7 +1710,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   F.type = e.pointerType;
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
-  if (VIEWMODE !== 'product'){ if (e.pointerType === 'mouse'){ topHover = !!topHit(e); setStageCursor(); } return; }
+  if (!freeView()){ if (e.pointerType === 'mouse'){ topHover = !!topHit(e); setStageCursor(); } return; }
   if (pinch.on){
     if (touches.size >= 2) cam.tz = clamp(pinch.z0 * pinch.d0 / pinchDist(), ZMIN, ZMAX);
     return;
@@ -1836,8 +1877,8 @@ function computeTargets(dt){
     for (let b=0;b<NB;b++){ spec = Math.max(spec, band[b]); avg += band[b]; }
     avg /= NB;
     // 음높이 → 0~1 (목소리마다 음역이 달라서 최근 음역에 맞춰 자동 정규화)
-    const gate = playing ? smooth(0.04, 0.12, env) * smooth(0.0, 0.2, vol) : 0;   // 소리 없음·볼륨 0 이면 완전히 0
-    if (playing && pitchHz > 60 && pitchClar > 0.5){
+    const gate = (playing || VIDP) ? smooth(0.04, 0.12, env) * smooth(0.0, 0.2, vol) : 0;   // 소리 없음·볼륨 0 이면 완전히 0
+    if ((playing || VIDP) && pitchHz > 60 && pitchClar > 0.5){
       const lp = Math.log2(pitchHz);
       if (clothPitch.lo === null){ clothPitch.lo = lp - 0.25; clothPitch.hi = lp + 0.25; }
       clothPitch.lo = Math.min(lp, clothPitch.lo + dt*0.05);          // 최근 음역을 천천히 따라감
@@ -1858,7 +1899,7 @@ function computeTargets(dt){
     tgt[center] = BTN * 1.34 * clothDrive;
     gtg[center] = clamp(0.22 + 0.95*clothDrive, 0, 1.35);
     htg[center] = (spec > 0.62 && env > 0.22) ? 1 : 0;
-    mode[center] = F.pressed ? 0 : (playing ? 1 : 3);
+    mode[center] = F.pressed ? 0 : ((playing || VIDP) ? 1 : 3);
     memory.fill(0);
     for(let i=0;i<COUNT;i++) if(i !== center){ mode[i] = 3; }
     lastCell = (near > 0.001 && F.over) ? center : -1;
@@ -1907,7 +1948,7 @@ function computeTargets(dt){
     const pressBoost = F.pressed ? 1.18 : 0.72;
     addInfluence(k, BTN*near*pressBoost*B.hand, near*(0.42+0.58*vol)*B.glow, 0, 0, B.spread);
     memory[k] = Math.max(memory[k], F.pressed ? 1 : 0.48);
-    if(playing && env>0.08){
+    if((playing || VIDP) && env>0.08){
       const rr=Math.max(1,B.spread+1);
       addInfluence(k, BTN*0.16*env*near, 0.34*env*near, 1, 1, rr);
     }
@@ -2084,12 +2125,12 @@ function setView(k){
   document.querySelectorAll('#segView button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
 }
 const _gp2 = new THREE.Vector3(), _gt2 = new THREE.Vector3();
-var PJCAM = { k:0, far:7.6, ty:9.4, tz:-6.8 };   // 65인치 화면과 박스를 함께 담는 시점
+var PJCAM = { k:0, far:4.6, ty:5.9, tz:-3.9 };   // 전체 보기 : 50인치 화면과 박스를 함께 담는 시점
 function placeCamera(dt){
   const t = 1 - Math.exp(-dt/0.28);
   cam.yaw += (cam.ty-cam.yaw)*t; cam.pitch += (cam.tp-cam.pitch)*t;
   cam.zoom += (cam.tz-cam.zoom)*(1 - Math.exp(-dt/0.09));
-  PJCAM.k += (0 - PJCAM.k)*(1 - Math.exp(-dt/0.8));
+  PJCAM.k += ((VIEWMODE === 'full' ? 1 : 0) - PJCAM.k)*(1 - Math.exp(-dt/0.8));
   const pk = PJCAM.k*PJCAM.k*(3 - 2*PJCAM.k);
   const d = cam.dist*cam.zoom*(1 + PJCAM.far*pk), cp = Math.cos(cam.pitch);
   const tx = 0, ty = PJCAM.ty*pk, tz = PJCAM.tz*pk;
@@ -2387,7 +2428,7 @@ function frame(now){
   syncMeasure(dt);
   syncState();
   if (VIEWMODE === 'op1') renderSplit();
-  else { renderer.render(scene, camera); if (VIEWMODE === 'product') renderGizmo(); }
+  else { renderer.render(scene, camera); if (freeView()) renderGizmo(); }
   sampleDesktopPerformance(now);
   requestAnimationFrame(frame);
 }
@@ -2455,19 +2496,19 @@ function frame(now){
 var curLed = '#ffcf94';
 var topHover = false;
 // 치수 기준 : 박스 한 변 120 mm = 2 단위 → 1 단위 = 60 mm
-// 윗면 화면 5인치 5:3 (800×480) = 108.9 × 65.3 mm, 투사 화면 65인치 16:9 = 1439 × 809 mm (화면 폭의 약 13.2배)
+// 윗면 화면 5인치 5:3 (800×480) = 108.9 × 65.3 mm, 투사 화면 50인치 16:9 = 1107 × 623 mm (화면 폭의 약 10.2배)
 const MMU = 1/60;
 const SCR = { w:108.90*MMU, h:65.34*MMU, cx:0, cz:0.30, W:800, H:480 };
 // 프로젝터 개구부 : 몸체 생성 단계의 SHAFT(45° 통로)에서 계산
 const SAX = new THREE.Vector3(0, Math.SQRT1_2, -Math.SQRT1_2);          // 통로 축 = 투사 방향 (위·뒤로 45°)
 const PJA = { x:(SHAFT.x0 + SHAFT.x1)/2, z:(SHAFT.zb + SHAFT.zf)/2, w:SHAFT.x1 - SHAFT.x0, d:SHAFT.zf - SHAFT.zb };
-const PJ = { on:false, mode:'sound', k:0, boot:1, last:0 };
-const UI = { idle:true, lastTouch:0, press:null, pressT:0, ripple:null, dirty:true, lastDraw:0, btns:[] };
+const PJ = { on:false, mode:'home', k:0, boot:1, last:0 };
+const UI = { idle:false, tab:'home', lastTouch:0, press:null, pressT:0, ripple:null, dirty:true, lastDraw:0, btns:[] };
 const SHAFT_BOT = new THREE.Vector3(PJA.x, 1 - (SHAFT.a + SHAFT.b)/2, (SHAFT.zf + SHAFT.a + SHAFT.zb + SHAFT.b)/2);   // 통로 바닥 중심
 const LENS = SHAFT_BOT.clone().addScaledVector(SAX, 0.052);           // 렌즈 앞면
-const THROW_Z = 12;                                                      // 렌즈에서 벽까지 수평 거리 12 단위 = 72 cm
+const THROW_Z = 8;                                                       // 렌즈에서 벽까지 수평 거리 8 단위 = 48 cm
 const WALL_Z = LENS.z - THROW_Z;
-const PROJ = { cx:LENS.x, cy:LENS.y + THROW_Z, w:1438.97*MMU, h:809.42*MMU };   // 45° 축이 닿는 점이 화면 중심
+const PROJ = { cx:LENS.x, cy:LENS.y + THROW_Z, w:1106.90*MMU, h:622.63*MMU };   // 50인치 16:9 = 1107 × 623 mm, 45° 축이 닿는 점이 화면 중심
 const FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Segoe UI",system-ui,sans-serif';
 
 const flat = (w, h) => { const g = new THREE.PlaneGeometry(w, h); g.rotateX(-Math.PI/2); return g; };
@@ -2640,9 +2681,10 @@ function playPos(){
 }
 function coverOf(k){ const m = MUSIC[k]; return m && m.img.complete && m.img.naturalWidth ? m.img : null; }
 function drawCover(g, img, x, y, w, h){   // object-fit: cover
-  const ir = img.naturalWidth/img.naturalHeight, r = w/h;
-  let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
-  if (ir > r){ sw = sh*r; sx = (img.naturalWidth - sw)/2; } else { sh = sw/r; sy = (img.naturalHeight - sh)/2; }
+  const nw = img.naturalWidth || img.videoWidth, nh = img.naturalHeight || img.videoHeight; if (!nw || !nh) return;
+  const ir = nw/nh, r = w/h;
+  let sw = nw, sh = nh, sx = 0, sy = 0;
+  if (ir > r){ sw = sh*r; sx = (nw - sw)/2; } else { sh = sw/r; sy = (nh - sh)/2; }
   g.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 function trackStr(){ const m = MUSIC[curKey]; return m ? `TRACK ${m.i + 1} / ${MUSIC_LIST.length}` : ''; }
@@ -2684,116 +2726,220 @@ function icoClock(g, x, y, r, col){
 
 /* =====================================================================
    5인치 화면 UI (800×480)
+   위 : 상단 바(시각 · 프로젝터 상태 · 볼륨 − / +)
+   가운데 : 탭별 내용 (홈 = 시계+날씨 / 뮤직 = 미니 플레이어 + 10곡 썸네일 / 영상 = 미니 플레이어 + 9편 썸네일)
+   아래 : 프로젝터 · 홈 · 뮤직 · 영상 버튼 (낮은 높이)
    ===================================================================== */
+const WEATHER = { city:'서울', desc:'맑음, 오후에 구름 조금', t:4, hi:7, lo:-2, hours:[['10시', 2, 's'], ['12시', 5, 's'], ['14시', 7, 'c'], ['16시', 6, 'c'], ['18시', 3, 's'], ['20시', 1, 'n']] };
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+function dateStr(d){ return `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`; }
 function btn(id, x, y, w, h, fn){ UI.btns.push({ id, x, y, w, h, fn }); return UI.press === id && performance.now() - UI.pressT < 180; }
-function drawScreen(now){
-  const g = scrG, W = SCR.W, H = SCR.H, led = curLed;
-  UI.btns.length = 0;
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  if (UI.idle){
-    // 대기 : 이미지처럼 세 개의 작은 불빛만
-    const br = 0.75 + 0.25*Math.sin(now/900);
-    [[364, 252], [400, 236], [436, 246]].forEach(([x, y], i) => {
-      const a = br*(0.85 + 0.15*Math.sin(now/700 + i));
-      const gr = g.createRadialGradient(x, y, 0, x, y, 34); gr.addColorStop(0, hexA(led, 0.55*a)); gr.addColorStop(1, hexA(led, 0));
-      g.fillStyle = gr; g.fillRect(x - 34, y - 34, 68, 68);
-      g.fillStyle = `rgba(255,244,226,${0.95*a})`; rr(g, x - 8, y - 6, 16, 12, 2.5); g.fill();
-    });
-    g.fillStyle = 'rgba(223,230,242,.22)'; g.font = `500 18px ${FONT}`; g.textAlign = 'center';
-    g.fillText('탭하여 깨우기', W/2, 430); g.textAlign = 'left';
-    return;
-  }
-  const bg = g.createRadialGradient(120, 0, 0, 120, 0, 760); bg.addColorStop(0, '#141a26'); bg.addColorStop(1, '#030407');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const d = new Date();
-  // 상단 바
-  g.fillStyle = '#e9edf3'; g.font = `600 26px ${FONT}`; g.textBaseline = 'middle'; g.fillText(clockStr(d), 28, 32);
-  g.fillStyle = 'rgba(223,230,242,.5)'; g.font = `700 15px ${FONT}`; g.textAlign = 'center'; g.fillText('M A T E R I A L   V O I C E', W/2, 32); g.textAlign = 'left';
-  icoProjector(g, W - 150, 32, 1, PJ.on ? led : 'rgba(223,230,242,.4)');
-  g.fillStyle = PJ.on ? led : 'rgba(223,230,242,.4)'; g.font = `700 16px ${FONT}`; g.fillText(PJ.on ? 'ON' : 'OFF', W - 128, 33);
-  g.fillStyle = 'rgba(223,230,242,.6)'; g.font = `600 16px ${FONT}`; g.textAlign = 'right'; g.fillText('VOL ' + Math.round(vol*100), W - 26, 33); g.textAlign = 'left';
-  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(24, 58, W - 48, 1);
-
-  // 재생 정보 : 커버(정사각 크롭) + 제목 + 진행
-  const cov = coverOf(curKey), CX = 28, CY = 74, CS = 144;
-  g.save(); rr(g, CX, CY, CS, CS, 14); g.clip();
-  if (cov) drawCover(g, cov, CX, CY, CS, CS); else { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(CX, CY, CS, CS); }
+function mediaKind(){ return VID.active ? 'video' : 'music'; }
+function isPlayingNow(){ return VID.active ? VIDP : playing; }
+function nowTitle(){ return VID.active ? VIDEOS[VID.i].title : (nameOf(curKey) || ''); }
+function nowThumb(){
+  if (VID.active){ const v = VID.el; if (v && v.readyState >= 2 && v.videoWidth) return v; return posterOf(VID.i); }
+  return coverOf(curKey);
+}
+function nowPos(){
+  if (VID.active){ const v = VID.el; return v ? [v.currentTime || 0, isFinite(v.duration) ? v.duration : VIDEOS[VID.i].dur] : [0, VIDEOS[VID.i].dur]; }
+  return playPos();
+}
+function icoPlayPause(g, x, y, s, isPlay){
+  g.fillStyle = '#fff';
+  if (!isPlay){ g.fillRect(x - 0.42*s, y - 0.55*s, 0.3*s, 1.1*s); g.fillRect(x + 0.12*s, y - 0.55*s, 0.3*s, 1.1*s); }
+  else { g.beginPath(); g.moveTo(x - 0.35*s, y - 0.62*s); g.lineTo(x + 0.6*s, y); g.lineTo(x - 0.35*s, y + 0.62*s); g.closePath(); g.fill(); }
+}
+function icoSkip(g, x, y, s, dir){
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 0.32*s*dir, y - 0.45*s); g.lineTo(x + 0.25*s*dir, y); g.lineTo(x - 0.32*s*dir, y + 0.45*s); g.closePath(); g.fill();
+  g.fillRect(dir > 0 ? x + 0.28*s : x - 0.4*s, y - 0.45*s, 0.12*s, 0.9*s);
+}
+function icoHome(g, x, y, col){
+  g.save(); g.strokeStyle = col; g.lineWidth = 2.6; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x - 14, y - 1); g.lineTo(x, y - 13); g.lineTo(x + 14, y - 1); g.stroke();
+  g.beginPath(); g.moveTo(x - 10, y - 4); g.lineTo(x - 10, y + 12); g.lineTo(x + 10, y + 12); g.lineTo(x + 10, y - 4); g.stroke();
   g.restore();
-  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; rr(g, CX, CY, CS, CS, 14); g.stroke();
-  g.textBaseline = 'alphabetic';
-  g.fillStyle = 'rgba(223,230,242,.55)'; g.font = `600 15px ${FONT}`; g.fillText(MUSIC[curKey] ? `${MUSIC[curKey].i + 1} / ${MUSIC_LIST.length}` : '', CX, 248);
-  if (playing){ for (let i = 0; i < 8; i++){ const h = 4 + 22*bandAt(i/7); g.fillStyle = hexA(led, 0.9); rr(g, CX + 80 + i*8, 248 - h, 5, h, 2); g.fill(); } }
-  const TX = 192, TW = 296;
-  g.fillStyle = 'rgba(223,230,242,.55)'; g.font = `700 15px ${FONT}`;
-  g.fillText(loadingKey === curKey ? 'LOADING…' : (playing ? 'NOW PLAYING' : 'PAUSED'), TX, 96);
-  g.fillStyle = '#fff'; g.font = `700 27px ${FONT}`;
-  wrap2(g, nameOf(curKey) || '', TW).forEach((l, i) => g.fillText(l, TX, 130 + i*31));
-  const [pt, pd] = playPos();
-  g.fillStyle = 'rgba(255,255,255,.12)'; rr(g, TX, 180, TW, 6, 3); g.fill();
-  g.fillStyle = led; rr(g, TX, 180, Math.max(6, TW*(pd ? pt/pd : 0)), 6, 3); g.fill();
-  g.fillStyle = 'rgba(223,230,242,.5)'; g.font = `500 15px ${FONT}`; g.fillText(mmss(pt), TX, 206);
-  g.textAlign = 'right'; g.fillText(mmss(pd), TX + TW, 206); g.textAlign = 'left';
-  // 이전 · 재생 · 다음
-  const cy = 262;
-  [[TX + 44, 32, 'prev'], [TX + TW/2, 42, 'play'], [TX + TW - 44, 32, 'next']].forEach(([x, r, id]) => {
-    const pr = btn(id, x - r - 6, cy - r - 6, 2*r + 12, 2*r + 12, id === 'play' ? () => togglePlay() : () => stepChannel(id === 'next' ? 1 : -1));
-    g.beginPath(); g.arc(x, cy, r*(pr ? 0.93 : 1), 0, 6.29);
-    if (id === 'play'){ const gr = g.createLinearGradient(x - r, cy - r, x + r, cy + r); gr.addColorStop(0, '#9aa4b2'); gr.addColorStop(1, '#4e5866'); g.fillStyle = gr; g.fill(); }
-    else { g.fillStyle = pr ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1.5; g.stroke(); }
-    g.fillStyle = '#fff';
-    if (id === 'play'){
-      if (playing){ g.fillRect(x - 11, cy - 14, 8, 28); g.fillRect(x + 3, cy - 14, 8, 28); }
-      else { g.beginPath(); g.moveTo(x - 8, cy - 16); g.lineTo(x + 16, cy); g.lineTo(x - 8, cy + 16); g.closePath(); g.fill(); }
-    } else {
-      const s = id === 'next' ? 1 : -1;
-      g.beginPath(); g.moveTo(x - 8*s, cy - 11); g.lineTo(x + 6*s, cy); g.lineTo(x - 8*s, cy + 11); g.closePath(); g.fill();
-      g.fillRect(id === 'next' ? x + 7 : x - 10, cy - 11, 3, 22);
-    }
+}
+function icoNote(g, x, y, col){
+  g.save(); g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 2.6;
+  g.beginPath(); g.ellipse(x - 7, y + 9, 6, 4.6, -0.4, 0, 6.29); g.fill();
+  g.beginPath(); g.ellipse(x + 9, y + 6, 6, 4.6, -0.4, 0, 6.29); g.fill();
+  g.beginPath(); g.moveTo(x - 2, y + 9); g.lineTo(x - 2, y - 11); g.lineTo(x + 14, y - 14); g.lineTo(x + 14, y + 6); g.stroke();
+  g.restore();
+}
+function icoFilm(g, x, y, col){
+  g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.4;
+  rr(g, x - 15, y - 11, 30, 22, 4); g.stroke();
+  g.beginPath(); g.moveTo(x - 4, y - 6); g.lineTo(x + 7, y); g.lineTo(x - 4, y + 6); g.closePath(); g.fill();
+  g.restore();
+}
+function icoMic(g, x, y, col){
+  g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.2; g.lineCap = 'round';
+  rr(g, x - 5, y - 12, 10, 16, 5); g.fill();
+  g.beginPath(); g.arc(x, y - 2, 9, 0.15, Math.PI - 0.15); g.stroke();
+  g.beginPath(); g.moveTo(x, y + 7); g.lineTo(x, y + 12); g.stroke();
+  g.restore();
+}
+
+/* ---------- 상단 바 ---------- */
+function drawTopBar(g, d, led){
+  const W = SCR.W;
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillStyle = '#e9edf3'; g.font = `600 24px ${FONT}`; g.fillText(clockStr(d), 26, 30);
+  icoProjector(g, 122, 30, 1, PJ.on ? led : 'rgba(223,230,242,.4)');
+  g.fillStyle = PJ.on ? led : 'rgba(223,230,242,.4)'; g.font = `700 15px ${FONT}`; g.fillText(PJ.on ? 'ON' : 'OFF', 142, 31);
+  if (VOICE.listening){ icoMic(g, 196, 30, '#ff6f7d'); g.fillStyle = '#ff6f7d'; g.font = `600 15px ${FONT}`; g.fillText('듣는 중', 210, 31); }
+  g.fillStyle = 'rgba(223,230,242,.45)'; g.font = `700 14px ${FONT}`; g.textAlign = 'center'; g.fillText('M A T E R I A L   V O I C E', W/2 + 20, 31);
+  // 볼륨 − / +
+  [['vdn', 598, -0.1, '−'], ['vup', 730, 0.1, '+']].forEach(([id, x, dv, s]) => {
+    const pr = btn(id, x - 4, 4, 52, 52, () => { setVolume(Math.round((vol + dv)*10)/10, true); showVirtualTrail(); });
+    g.fillStyle = pr ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.08)'; rr(g, x, 9, 44, 42, 12); g.fill();
+    g.fillStyle = '#fff'; g.font = `500 30px ${FONT}`; g.fillText(s, x + 22, 30);
   });
-  // 볼륨 카드
-  g.fillStyle = 'rgba(255,255,255,.05)'; rr(g, 528, 76, 248, 220, 22); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.stroke();
-  g.fillStyle = 'rgba(223,230,242,.55)'; g.font = `700 15px ${FONT}`; g.fillText('VOLUME', 552, 108);
-  g.fillStyle = led; g.font = `700 52px ${FONT}`; g.fillText(String(Math.round(vol*100)), 552, 164);
-  for (let i = 0; i < 10; i++){
-    const on = i < Math.round(vol*10);
-    g.fillStyle = on ? led : 'rgba(255,255,255,.12)'; rr(g, 552 + i*20.4, 180, 14, 8, 3); g.fill();
+  g.fillStyle = led; g.font = `700 20px ${FONT}`; g.fillText(String(Math.round(vol*100)), 690, 26);
+  g.fillStyle = 'rgba(223,230,242,.5)'; g.font = `600 12px ${FONT}`; g.fillText('VOL', 690, 45);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(22, 60, W - 44, 1);
+}
+
+/* ---------- 홈 : 시계 + 날씨 ---------- */
+function drawHome(g, d, now, led){
+  // 왼쪽 : 큰 시계
+  g.fillStyle = '#fff'; g.font = `200 100px ${FONT}`; g.fillText(clockStr(d), 24, 170);
+  g.fillStyle = 'rgba(223,230,242,.75)'; g.font = `500 22px ${FONT}`; g.fillText(dateStr(d), 30, 210);
+  // 지금 재생 중 (있으면) / 음성 안내
+  const y = 238, h = 104, x = 24, w = 404;
+  const pr = btn('nowcard', x, y, w, h, () => { UI.tab = mediaKind(); UI.dirty = true; });
+  g.fillStyle = pr ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.05)'; rr(g, x, y, w, h, 18); g.fill();
+  if (MEDIA_USED.v){
+    const th = nowThumb();
+    g.save(); rr(g, x + 12, y + 18, 120, 68, 10); g.clip();
+    if (th) drawCover(g, th, x + 12, y + 18, 120, 68); else { g.fillStyle = '#1b2130'; g.fillRect(x + 12, y + 18, 120, 68); }
+    g.restore();
+    g.fillStyle = 'rgba(223,230,242,.55)'; g.font = `700 13px ${FONT}`;
+    g.fillText((VID.active ? '영상' : '뮤직') + (isPlayingNow() ? ' · 재생 중' : ' · 일시정지'), x + 146, y + 40);
+    g.fillStyle = '#fff'; g.font = `700 21px ${FONT}`; g.fillText(fitText(g, nowTitle(), 200), x + 146, y + 68);
+    const [pt, pd] = nowPos();
+    g.fillStyle = 'rgba(255,255,255,.12)'; rr(g, x + 146, y + 80, 200, 4, 2); g.fill();
+    g.fillStyle = led; rr(g, x + 146, y + 80, Math.max(4, 200*(pd ? pt/pd : 0)), 4, 2); g.fill();
+    const bx = x + w - 40, by = y + h/2;
+    const pp = btn('homeplay', bx - 30, by - 30, 60, 60, () => mediaToggle());
+    g.beginPath(); g.arc(bx, by, pp ? 24 : 26, 0, 6.29); g.fillStyle = 'rgba(255,255,255,.16)'; g.fill();
+    icoPlayPause(g, bx, by, 22, !isPlayingNow());
+  } else {
+    icoMic(g, x + 34, y + h/2 + 2, led);
+    g.fillStyle = '#fff'; g.font = `600 19px ${FONT}`; g.fillText('말로 조작해 보세요', x + 62, y + 42);
+    g.fillStyle = 'rgba(223,230,242,.62)'; g.font = `500 16px ${FONT}`;
+    g.fillText('“오늘 날씨” · “음악 틀어줘” · “영상 보여줘”', x + 62, y + 70);
+    g.fillText('“다음 곡” · “소리 크게” · “프로젝터”', x + 62, y + 92);
   }
-  [['vdn', 552, '−', -0.1], ['vup', 668, '+', 0.1]].forEach(([id, x, s, dv]) => {
-    const pr = btn(id, x, 206, 96, 72, () => { setVolume(Math.round((vol + dv)*10)/10, true); showVirtualTrail(); });
-    g.fillStyle = pr ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.08)'; rr(g, x, 206, 96, 72, 16); g.fill();
-    g.fillStyle = '#fff'; g.font = `500 40px ${FONT}`; g.textAlign = 'center'; g.fillText(s, x + 48, 256); g.textAlign = 'left';
+  // 오른쪽 : 날씨 카드
+  const cx = 448, cy = 74, cw = 328, ch = 268, W2 = WEATHER;
+  const sky = g.createLinearGradient(cx, cy, cx, cy + ch); sky.addColorStop(0, '#24456f'); sky.addColorStop(1, '#141f33');
+  g.fillStyle = sky; rr(g, cx, cy, cw, ch, 20); g.fill();
+  g.fillStyle = '#fff'; g.font = `700 22px ${FONT}`; g.fillText(W2.city, cx + 20, cy + 38);
+  g.fillStyle = 'rgba(236,241,248,.75)'; g.font = `500 16px ${FONT}`; g.fillText(W2.desc, cx + 20, cy + 64);
+  g.fillStyle = '#fff'; g.font = `300 78px ${FONT}`; g.fillText(W2.t + '°', cx + 16, cy + 150);
+  g.save(); g.translate(cx + 252, cy + 104); g.rotate(now/5000); icoSun(g, 0, 0, 20, '#ffd27a'); g.restore();
+  icoCloud(g, cx + 268, cy + 132, 64, 'rgba(236,241,248,.92)');
+  g.fillStyle = 'rgba(236,241,248,.8)'; g.font = `500 16px ${FONT}`; g.fillText(`최고 ${W2.hi}° · 최저 ${W2.lo}°`, cx + 22, cy + 182);
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(cx + 16, cy + 196, cw - 32, 1);
+  W2.hours.slice(0, 5).forEach(([lab, t, ic], i) => {
+    const hx = cx + 16 + (cw - 32)/5*(i + 0.5);
+    g.textAlign = 'center'; g.fillStyle = 'rgba(223,230,242,.7)'; g.font = `500 14px ${FONT}`; g.fillText(lab, hx, cy + 218);
+    if (ic === 's') icoSun(g, hx, cy + 234, 5, '#ffd27a'); else if (ic === 'c') icoCloud(g, hx, cy + 240, 20, '#dfe6f2');
+    else { g.fillStyle = '#dfe6f2'; g.beginPath(); g.arc(hx, cy + 234, 6, 0.6, 5.7); g.fill(); }
+    g.fillStyle = '#fff'; g.font = `600 15px ${FONT}`; g.fillText(t + '°', hx, cy + 260);
   });
-  // 프로젝터 토글
-  {
-    const x = 24, y = 316, w = 300, h = 140;
-    const pr = btn('proj', x, y, w, h, () => setProjector(!PJ.on));
+  g.textAlign = 'left';
+}
+
+/* ---------- 미니 플레이어 + 썸네일 그리드 (뮤직 / 영상 공통) ---------- */
+function drawMediaTab(g, now, led, kind){
+  const isV = kind === 'video';
+  const activeHere = isV ? VID.active : !VID.active && MEDIA_USED.m;
+  // 미니 플레이어
+  const th = activeHere ? nowThumb() : null, x = 24, y = 72;
+  g.save(); rr(g, x, y, 116, 65, 10); g.clip();
+  if (th) drawCover(g, th, x, y, 116, 65); else { g.fillStyle = '#1b2130'; g.fillRect(x, y, 116, 65); if (isV) icoFilm(g, x + 58, y + 32, 'rgba(223,230,242,.5)'); else icoNote(g, x + 56, y + 32, 'rgba(223,230,242,.5)'); }
+  g.restore();
+  const TX = 154, TW = 300;
+  g.fillStyle = 'rgba(223,230,242,.55)'; g.font = `700 13px ${FONT}`;
+  const loading = isV ? (VID.active && VID.loading) : loadingKey === curKey;
+  g.fillText(activeHere ? (loading ? 'LOADING…' : (isPlayingNow() ? 'NOW PLAYING' : 'PAUSED')) : (isV ? '영상을 고르세요' : '곡을 고르세요'), TX, y + 18);
+  g.fillStyle = '#fff'; g.font = `700 22px ${FONT}`;
+  g.fillText(fitText(g, activeHere ? nowTitle() : (isV ? VIDEOS[0].title : nameOf('m0')), TW), TX, y + 45);
+  const [pt, pd] = activeHere ? nowPos() : [0, 0];
+  g.fillStyle = 'rgba(255,255,255,.12)'; rr(g, TX, y + 56, TW, 5, 2.5); g.fill();
+  g.fillStyle = led; rr(g, TX, y + 56, Math.max(5, TW*(pd ? pt/pd : 0)), 5, 2.5); g.fill();
+  g.fillStyle = 'rgba(223,230,242,.5)'; g.font = `500 13px ${FONT}`; g.fillText(mmss(pt), TX, y + 78);
+  g.textAlign = 'right'; g.fillText(mmss(pd), TX + TW, y + 78); g.textAlign = 'left';
+  const cy = y + 34;
+  [[548, 24, 'prev'], [624, 31, 'play'], [700, 24, 'next']].forEach(([bx, r, id]) => {
+    const fn = id === 'play' ? () => { if (activeHere) mediaToggle(); else isV ? playVideo(0) : playMusic('m0'); }
+             : () => { const d = id === 'next' ? 1 : -1; if (isV) playVideo(VID.active ? VID.i + d : 0); else playMusic(MEDIA_USED.m ? stepKey(d) : 'm0'); };
+    const pr = btn(kind + id, bx - r - 6, cy - r - 6, 2*r + 12, 2*r + 12, fn);
+    g.beginPath(); g.arc(bx, cy, r*(pr ? 0.92 : 1), 0, 6.29);
+    if (id === 'play'){ const gr = g.createLinearGradient(bx - r, cy - r, bx + r, cy + r); gr.addColorStop(0, '#9aa4b2'); gr.addColorStop(1, '#4e5866'); g.fillStyle = gr; g.fill(); icoPlayPause(g, bx, cy, 24, !(activeHere && isPlayingNow())); }
+    else { g.fillStyle = pr ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.07)'; g.fill(); icoSkip(g, bx, cy, 22, id === 'next' ? 1 : -1); }
+  });
+  // 썸네일 그리드 5열 × 2줄
+  const items = isV ? VIDEOS.map((v, i) => [v.title, posterOf(i), VID.active && VID.i === i, () => playVideo(i)])
+                    : MUSIC_LIST.map(([f, t], i) => [t, coverOf('m' + i), !VID.active && MEDIA_USED.m && curKey === 'm' + i, () => playMusic('m' + i)]);
+  const gx = 24, gy = 154, cw = (752 - 4*12)/5, thh = 79, rowH = 104;
+  items.forEach(([title, img, cur, fn], i) => {
+    const c = i % 5, r = (i/5)|0, x0 = gx + c*(cw + 12), y0 = gy + r*rowH;
+    const pr = btn(kind + '_' + i, x0 - 4, y0 - 4, cw + 8, rowH, fn);
+    g.save(); rr(g, x0, y0, cw, thh, 9); g.clip();
+    if (img) drawCover(g, img, x0, y0, cw, thh); else { g.fillStyle = '#1b2130'; g.fillRect(x0, y0, cw, thh); }
+    if (pr){ g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x0, y0, cw, thh); }
+    g.restore();
+    if (cur){
+      g.strokeStyle = led; g.lineWidth = 3; rr(g, x0 - 1.5, y0 - 1.5, cw + 3, thh + 3, 10); g.stroke();
+      if (isPlayingNow()){ for (let k = 0; k < 4; k++){ const h = 6 + 14*bandAt(k/3); g.fillStyle = led; rr(g, x0 + 8 + k*7, y0 + thh - 8 - h, 4, h, 2); g.fill(); } }
+    }
+    g.fillStyle = cur ? '#fff' : 'rgba(223,230,242,.75)'; g.font = `${cur ? 700 : 500} 14px ${FONT}`;
+    g.fillText(fitText(g, title, cw - 2), x0 + 1, y0 + thh + 18);
+  });
+}
+
+/* ---------- 하단 버튼 (높이 낮춤) ---------- */
+function drawBottom(g, led){
+  const y = 378, h = 80;
+  { // 프로젝터
+    const x = 24, w = 232;
+    const pr = btn('proj', x, y, w, h, () => setProjector(!PJ.on, PJ.on ? null : autoProjMode()));
     if (PJ.on){ const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, hexA(led, 0.42)); gr.addColorStop(1, hexA(led, 0.12)); g.fillStyle = gr; }
     else g.fillStyle = 'rgba(255,255,255,.06)';
-    rr(g, x + (pr ? 3 : 0), y + (pr ? 3 : 0), w - (pr ? 6 : 0), h - (pr ? 6 : 0), 26); g.fill();
+    rr(g, x + (pr ? 2 : 0), y + (pr ? 2 : 0), w - (pr ? 4 : 0), h - (pr ? 4 : 0), 20); g.fill();
     g.strokeStyle = PJ.on ? hexA(led, 0.7) : 'rgba(255,255,255,.12)'; g.lineWidth = 1.5; g.stroke();
-    icoProjector(g, x + 50, y + 52, 1.5, PJ.on ? '#fff' : 'rgba(223,230,242,.75)');
-    g.fillStyle = '#fff'; g.font = `700 26px ${FONT}`; g.fillText('프로젝터', x + 92, y + 61);
-    g.fillStyle = PJ.on ? 'rgba(255,255,255,.85)' : 'rgba(223,230,242,.5)'; g.font = `500 17px ${FONT}`;
-    g.fillText(PJ.on ? '켜짐 · 벽에 투사 중' : '꺼짐 · 탭하여 켜기', x + 30, y + 104);
-    // 스위치
-    g.fillStyle = PJ.on ? led : 'rgba(255,255,255,.18)'; rr(g, x + w - 76, y + 88, 52, 28, 14); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(PJ.on ? x + w - 38 : x + w - 62, y + 102, 11, 0, 6.29); g.fill();
+    icoProjector(g, x + 34, y + h/2, 1.15, PJ.on ? '#fff' : 'rgba(223,230,242,.75)');
+    g.fillStyle = '#fff'; g.font = `700 21px ${FONT}`; g.textBaseline = 'middle'; g.fillText('프로젝터', x + 62, y + h/2 + 1);
+    g.fillStyle = PJ.on ? led : 'rgba(255,255,255,.18)'; rr(g, x + w - 62, y + h/2 - 13, 46, 26, 13); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(PJ.on ? x + w - 29 : x + w - 49, y + h/2, 10, 0, 6.29); g.fill();
   }
-  // 투사 콘텐츠
-  [['sound', '사운드'], ['weather', '날씨'], ['clock', '시계']].forEach(([k, label], i) => {
-    const x = 340 + i*150, y = 316, w = 136, h = 140, sel = PJ.mode === k;
-    const pr = btn('m_' + k, x, y, w, h, () => setProjector(true, k));
-    g.fillStyle = pr ? 'rgba(255,255,255,.16)' : (sel && PJ.on ? hexA(led, 0.16) : 'rgba(255,255,255,.05)'); rr(g, x, y, w, h, 22); g.fill();
-    g.strokeStyle = sel ? (PJ.on ? led : 'rgba(223,230,242,.45)') : 'rgba(255,255,255,.08)'; g.lineWidth = sel ? 2.5 : 1; g.stroke();
-    const col = sel && PJ.on ? '#fff' : 'rgba(223,230,242,.7)', ix = x + w/2, iy = y + 56;
-    if (k === 'sound') icoSound(g, ix, iy, col);
-    else if (k === 'weather'){ icoSun(g, ix - 8, iy - 6, 10, col); icoCloud(g, ix + 8, iy + 10, 30, col); }
-    else icoClock(g, ix, iy, 19, col);
-    g.fillStyle = col; g.font = `600 20px ${FONT}`; g.textAlign = 'center'; g.fillText(label, ix, y + 112); g.textAlign = 'left';
+  [['home', '홈'], ['music', '뮤직'], ['video', '영상']].forEach(([k, label], i) => {
+    const w = 164, x = 270 + i*(w + 10), sel = UI.tab === k;
+    const pr = btn('t_' + k, x, y, w, h, () => selectTab(k));
+    g.fillStyle = pr ? 'rgba(255,255,255,.16)' : (sel ? hexA(led, 0.16) : 'rgba(255,255,255,.05)'); rr(g, x, y, w, h, 20); g.fill();
+    g.strokeStyle = sel ? led : 'rgba(255,255,255,.08)'; g.lineWidth = sel ? 2.5 : 1; g.stroke();
+    const col = sel ? '#fff' : 'rgba(223,230,242,.72)', ix = x + 44, iy = y + h/2;
+    if (k === 'home') icoHome(g, ix, iy, col); else if (k === 'music') icoNote(g, ix - 2, iy, col); else icoFilm(g, ix, iy, col);
+    g.fillStyle = col; g.font = `${sel ? 700 : 600} 21px ${FONT}`; g.textBaseline = 'middle'; g.fillText(label, x + 74, y + h/2 + 1);
   });
-  // 터치 물결
+  g.textBaseline = 'alphabetic';
+}
+
+function drawScreen(now){
+  const g = scrG, W = SCR.W, H = SCR.H, led = curLed, d = new Date();
+  UI.btns.length = 0;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const bg = g.createRadialGradient(120, 0, 0, 120, 0, 760); bg.addColorStop(0, '#141a26'); bg.addColorStop(1, '#030407');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  drawTopBar(g, d, led);
+  if (UI.tab === 'home') drawHome(g, d, now, led);
+  else drawMediaTab(g, now, led, UI.tab);
+  drawBottom(g, led);
   if (UI.ripple){
     const t = (now - UI.ripple.t)/380;
     if (t < 1){ g.strokeStyle = `rgba(255,255,255,${0.5*(1 - t)})`; g.lineWidth = 3; g.beginPath(); g.arc(UI.ripple.x, UI.ripple.y, 12 + 50*t, 0, 6.29); g.stroke(); }
@@ -2804,26 +2950,46 @@ function screenTap(x, y){
   const now = performance.now();
   UI.lastTouch = now; UI.dirty = true; UI.ripple = { x, y, t:now };
   ensureAudio();
-  if (UI.idle){ UI.idle = false; say('윗면 <b>5인치 터치스크린</b>이 켜졌습니다. 재생·볼륨·프로젝터를 화면에서 바로 조작해 보세요.'); return; }
   for (let i = UI.btns.length - 1; i >= 0; i--){
     const b = UI.btns[i];
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){ UI.press = b.id; UI.pressT = now; tick(); b.fn(); return; }
   }
 }
+function selectTab(k){
+  UI.tab = k; UI.dirty = true;
+  if (PJ.on) setProjector(true, k, true);
+}
 
 /* =====================================================================
-   투사 화면 (1024×576)
+   투사 화면 (1024×576) : 홈(시계+날씨) / 뮤직(커버) / 영상
    ===================================================================== */
-const WEATHER = { city:'서울', desc:'맑음, 오후 구름 조금', t:4, hi:7, lo:-2, hours:[['10시', 2, 's'], ['12시', 5, 's'], ['14시', 7, 'c'], ['16시', 6, 'c'], ['18시', 3, 's'], ['20시', 1, 'n']] };
-const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 function drawProjection(now){
   const g = pjG, W = 1024, H = 576, led = curLed, d = new Date();
-  g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b0f17'); bg.addColorStop(1, '#141b28');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  if (PJ.mode === 'sound'){
-    // 65인치 화면 : 16:9 커버 이미지를 꽉 채우고 아래쪽에 곡 정보
+  g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.shadowBlur = 0;
+  if (PJ.mode === 'video'){
+    const v = VID.el, ok = VID.active && v && v.readyState >= 2 && v.videoWidth;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if (ok) drawCover(g, v, 0, 0, W, H);
+    else { const p = posterOf(VID.i); if (p) drawCover(g, p, 0, 0, W, H); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, W, H); }
+    const since = now - VID.started, showInfo = !VID.active || !VIDP || since < 3500;
+    if (showInfo){
+      const a = VIDP ? clamp(1 - (since - 2500)/1000, 0, 1) : 1;
+      g.globalAlpha = a;
+      const sh = g.createLinearGradient(0, H*0.55, 0, H); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = sh; g.fillRect(0, H*0.55, W, H*0.45);
+      g.fillStyle = 'rgba(236,241,248,.8)'; g.font = `700 20px ${FONT}`;
+      g.fillText((VID.loading ? 'LOADING…' : (VIDP ? 'NOW PLAYING' : (VID.active ? 'PAUSED' : '영상'))) + `   ·   ${VID.i + 1} / ${VIDEOS.length}`, 60, 452);
+      g.fillStyle = '#fff'; g.font = `700 46px ${FONT}`; g.fillText(fitText(g, VIDEOS[VID.i].title, W - 120), 58, 504);
+      const [pt, pd] = nowPos();
+      g.fillStyle = 'rgba(255,255,255,.25)'; rr(g, 60, 528, W - 120, 5, 2.5); g.fill();
+      g.fillStyle = led; rr(g, 60, 528, Math.max(5, (W - 120)*(pd ? pt/pd : 0)), 5, 2.5); g.fill();
+      if (VID.active && !VIDP && !VID.loading){ g.beginPath(); g.arc(W/2, H/2 - 30, 52, 0, 6.29); g.fillStyle = 'rgba(0,0,0,.45)'; g.fill(); icoPlayPause(g, W/2 + 4, H/2 - 30, 48, true); }
+      g.globalAlpha = 1;
+    }
+    return;
+  }
+  if (PJ.mode === 'music'){
     const cov = coverOf(curKey);
+    g.fillStyle = '#0b0f17'; g.fillRect(0, 0, W, H);
     if (cov) drawCover(g, cov, 0, 0, W, H);
     const sh = g.createLinearGradient(0, 0, 0, H);
     sh.addColorStop(0, 'rgba(4,6,10,.15)'); sh.addColorStop(0.45, 'rgba(4,6,10,.25)'); sh.addColorStop(1, 'rgba(4,6,10,.88)');
@@ -2831,10 +2997,7 @@ function drawProjection(now){
     g.fillStyle = 'rgba(236,241,248,.78)'; g.font = `700 20px ${FONT}`;
     g.fillText((loadingKey === curKey ? 'LOADING…' : (playing ? 'NOW PLAYING' : 'PAUSED')) + '   ·   ' + trackStr(), 64, 372);
     g.fillStyle = '#fff'; g.font = `700 50px ${FONT}`;
-    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16;
-    g.fillText(fitText(g, nameOf(curKey) || '', W - 128), 62, 430);
-    g.shadowBlur = 0;
-    // 소리에 반응하는 막대 (오른쪽 아래)
+    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16; g.fillText(fitText(g, nameOf(curKey) || '', W - 128), 62, 430); g.shadowBlur = 0;
     const NBAR = 28, bx0 = W - 64 - NBAR*9, base = 470;
     for (let i = 0; i < NBAR; i++){
       const u = i/(NBAR - 1);
@@ -2847,56 +3010,53 @@ function drawProjection(now){
     g.fillStyle = 'rgba(255,255,255,.22)'; rr(g, 64, 498, W - 128, 6, 3); g.fill();
     g.fillStyle = led; rr(g, 64, 498, Math.max(6, (W - 128)*(pd ? pt/pd : 0)), 6, 3); g.fill();
     g.fillStyle = 'rgba(236,241,248,.75)'; g.font = `500 19px ${FONT}`; g.fillText(mmss(pt), 64, 536);
-    g.textAlign = 'right'; g.fillText('VOL ' + Math.round(vol*100) + '   ·   ' + mmss(pd), W - 64, 536);
-  } else if (PJ.mode === 'weather'){
-    const w = WEATHER;
-    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1b3a63'); sky.addColorStop(1, '#0d1626');
-    g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `700 40px ${FONT}`; g.fillText(w.city, 72, 104);
-    g.fillStyle = 'rgba(223,230,242,.7)'; g.font = `500 24px ${FONT}`; g.fillText(`${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일 · ${w.desc}`, 72, 146);
-    g.fillStyle = '#fff'; g.font = `300 168px ${FONT}`; g.fillText(w.t + '°', 64, 318);
-    g.fillStyle = 'rgba(223,230,242,.75)'; g.font = `500 26px ${FONT}`; g.fillText(`최고 ${w.hi}°  ·  최저 ${w.lo}°`, 76, 362);
-    const sx = 760, sy = 200, rot = now/4000;
-    g.save(); g.translate(sx, sy); g.rotate(rot); icoSun(g, 0, 0, 54, '#ffd27a'); g.restore();
-    icoCloud(g, sx + 40, sy + 70, 150, 'rgba(236,242,250,.92)');
-    g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, 64, 400, W - 128, 120, 20); g.fill();
-    w.hours.forEach(([lab, t, ic], i) => {
-      const x = 64 + (W - 128)/6*(i + 0.5);
-      g.textAlign = 'center'; g.fillStyle = 'rgba(223,230,242,.7)'; g.font = `500 20px ${FONT}`; g.fillText(lab, x, 434);
-      if (ic === 's') icoSun(g, x, 462, 9, '#ffd27a'); else if (ic === 'c') icoCloud(g, x, 470, 34, '#dfe6f2');
-      else { g.fillStyle = '#dfe6f2'; g.beginPath(); g.arc(x, 462, 11, 0.6, 5.7); g.fill(); }
-      g.fillStyle = '#fff'; g.font = `600 24px ${FONT}`; g.fillText(t + '°', x, 506);
-    });
-    g.textAlign = 'right'; g.fillStyle = 'rgba(223,230,242,.4)'; g.font = `500 16px ${FONT}`; g.fillText('예시 데이터', W - 72, 60);
-  } else {
-    const cx = W/2, cy = 250;
-    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 420); glow.addColorStop(0, hexA(led, 0.16)); glow.addColorStop(1, hexA(led, 0));
-    g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    const sec = d.getSeconds() + d.getMilliseconds()/1000;
-    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 200, 0, 6.29); g.stroke();
-    g.strokeStyle = led; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy, 200, -Math.PI/2, -Math.PI/2 + sec/60*Math.PI*2); g.stroke(); g.lineCap = 'butt';
-    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `200 150px ${FONT}`; g.fillText(clockStr(d), cx, cy + 52);
-    g.fillStyle = 'rgba(223,230,242,.75)'; g.font = `500 30px ${FONT}`;
-    g.fillText(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`, cx, 510);
+    g.textAlign = 'right'; g.fillText('VOL ' + Math.round(vol*100) + '   ·   ' + mmss(pd), W - 64, 536); g.textAlign = 'left';
+    return;
   }
+  // 홈 : 시계 + 날씨
+  const w = WEATHER;
+  const sky = g.createLinearGradient(0, 0, W, H); sky.addColorStop(0, '#16315a'); sky.addColorStop(1, '#0a1222');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(820, 120, 0, 820, 120, 420); glow.addColorStop(0, 'rgba(255,210,122,.22)'); glow.addColorStop(1, 'rgba(255,210,122,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff'; g.font = `200 156px ${FONT}`; g.fillText(clockStr(d), 56, 236);
+  g.fillStyle = 'rgba(223,230,242,.8)'; g.font = `500 30px ${FONT}`; g.fillText(dateStr(d), 66, 290);
+  g.save(); g.translate(800, 150); g.rotate(now/4000); icoSun(g, 0, 0, 42, '#ffd27a'); g.restore();
+  icoCloud(g, 836, 206, 120, 'rgba(236,241,248,.92)');
+  g.textAlign = 'right';
+  g.fillStyle = '#fff'; g.font = `300 96px ${FONT}`; g.fillText(w.t + '°', 968, 340);
+  g.fillStyle = 'rgba(223,230,242,.8)'; g.font = `500 24px ${FONT}`; g.fillText(`${w.city} · ${w.desc}`, 968, 380);
+  g.textAlign = 'left';
+  g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, 56, 418, W - 112, 116, 20); g.fill();
+  w.hours.forEach(([lab, t, ic], i) => {
+    const x = 56 + (W - 112)/6*(i + 0.5);
+    g.textAlign = 'center'; g.fillStyle = 'rgba(223,230,242,.7)'; g.font = `500 19px ${FONT}`; g.fillText(lab, x, 450);
+    if (ic === 's') icoSun(g, x, 476, 8, '#ffd27a'); else if (ic === 'c') icoCloud(g, x, 484, 30, '#dfe6f2');
+    else { g.fillStyle = '#dfe6f2'; g.beginPath(); g.arc(x, 476, 10, 0.6, 5.7); g.fill(); }
+    g.fillStyle = '#fff'; g.font = `600 22px ${FONT}`; g.fillText(t + '°', x, 518);
+  });
+  g.textAlign = 'right'; g.fillStyle = 'rgba(223,230,242,.4)'; g.font = `500 15px ${FONT}`; g.fillText('MATERIAL VOICE  ·  예시 날씨', W - 60, 44);
   g.textAlign = 'left';
 }
-const MODE_TINT = { sound:null, weather:'#9cc4ff', clock:null };
+
+
 const _avg = new THREE.Color(), _avgT = new THREE.Color();
 
 /* ---------- 프로젝터 켜기 · 끄기 ---------- */
-function setProjector(on, mode){
+function autoProjMode(){ return VID.active ? 'video' : (playing ? 'music' : 'home'); }
+function setProjector(on, mode, quiet){
   const was = PJ.on;
   if (mode) PJ.mode = mode;
   PJ.on = !!on;
   if (PJ.on && !was) PJ.boot = 0;
-  UI.idle = false; UI.dirty = true; UI.lastTouch = performance.now();
+  UI.dirty = true; UI.lastTouch = performance.now();
   document.querySelectorAll('#segProj button').forEach(b => b.classList.toggle('on', PJ.on ? b.dataset.k === PJ.mode : b.dataset.k === 'off'));
-  const lab = { sound:'사운드', weather:'날씨', clock:'시계' }[PJ.mode];
-  say(PJ.on ? `<b>프로젝터 켜짐</b> · 윗면 렌즈에서 뒤 벽으로 <b>65인치</b>(1439×809 mm) <b>${lab}</b> 화면을 투사합니다. 윗면 화면은 5인치(109×65 mm).` : '<b>프로젝터 꺼짐</b> · 윗면 화면이나 렌즈를 탭하면 다시 켤 수 있습니다.');
+  if (quiet) return;
+  const lab = { home:'홈(시계·날씨)', music:'뮤직', video:'영상' }[PJ.mode];
+  say(PJ.on ? `<b>프로젝터 켜짐</b> · 뒤 벽에 <b>50인치</b> <b>${lab}</b> 화면을 투사합니다.` : '<b>프로젝터 꺼짐</b>');
 }
 document.querySelectorAll('#segProj button').forEach(b => b.addEventListener('click', () => {
-  ensureAudio(); b.dataset.k === 'off' ? setProjector(false) : setProjector(true, b.dataset.k);
+  ensureAudio(); if (b.dataset.k === 'off') setProjector(false); else { UI.tab = b.dataset.k; setProjector(true, b.dataset.k); }
 }));
 
 /* ---------- 윗면 터치 판정 ---------- */
@@ -2920,7 +3080,7 @@ function topHit(e){
 }
 function topTap(h){
   if (h.kind === 'screen') screenTap(h.x, h.y);
-  else { tick(); setProjector(!PJ.on); }
+  else { tick(); setProjector(!PJ.on, PJ.on ? null : autoProjMode()); }
 }
 
 /* ---------- 매 프레임 ---------- */
@@ -2937,10 +3097,11 @@ function updateProjector(dt, now){
   const on = PJ.k*fl, vis = PJ.k > 0.002;
   wall.visible = beam.visible = dust.visible = vis;
   // 빛줄기 색 = 투사 화면의 평균 색
-  _avgT.set(MODE_TINT[PJ.mode] || curLed).lerp(new THREE.Color(1, 1, 1), 0.45);
+  VIDP = !!(VID.active && VID.el && !VID.el.paused && !VID.el.ended);
+  _avgT.set(PJ.mode === 'home' ? '#9cc4ff' : PJ.mode === 'video' ? VID.avg : (coverAvg(curKey) || curLed)).lerp(new THREE.Color(1, 1, 1), 0.35);
   _avg.lerp(_avgT, 1 - Math.exp(-dt/0.3));
   wallMat.uniforms.uOn.value = on; wallMat.uniforms.uAvg.value.copy(_avg);
-  beamMat.uniforms.uOn.value = on*(PJ.mode === 'sound' && playing ? 0.85 + 0.6*env : 1);
+  beamMat.uniforms.uOn.value = on*((PJ.mode === 'music' && playing) || (PJ.mode === 'video' && VIDP) ? 0.85 + 0.6*env : 1);
   beamMat.uniforms.uAvg.value.copy(_avg); beamMat.uniforms.uT.value = now/1000;
   dustMat.opacity = on*0.4;
   lensCore.material.opacity = on; lensCore.material.color.copy(_avg);
@@ -2950,13 +3111,14 @@ function updateProjector(dt, now){
   if (vis){
     updateDust(now/1000);
     if (now - PJ.last > 33){ drawProjection(now); pjTex.needsUpdate = true; PJ.last = now; }
+    if (PJ.mode === 'video' && VIDP) sampleVideoAvg(now);
   }
   // 화면 : 아무 조작이 없고, 재생·투사 중이 아니면 대기 화면으로
-  if (!UI.idle && !playing && !PJ.on && now - UI.lastTouch > 20000){ UI.idle = true; UI.dirty = true; }
   const busy = UI.ripple || (UI.press && now - UI.pressT < 200);
-  const iv = busy ? 0 : (UI.idle ? 120 : (playing ? 66 : 250));
+  const live = (playing || VIDP) && (UI.tab !== 'home' || MEDIA_USED.v || MEDIA_USED.m);
+  const iv = busy ? 0 : (live ? (VIDP && UI.tab === 'video' ? 40 : 66) : 250);
   if (UI.dirty || now - UI.lastDraw > iv){ drawScreen(now); scrTex.needsUpdate = true; UI.lastDraw = now; UI.dirty = false; }
-  screenMat.emissiveIntensity = UI.idle ? 1.0 : 1.2;
+
 }
 
 
@@ -2964,14 +3126,22 @@ function updateProjector(dt, now){
    보기 모드 : 제품 보기 · 조작 시점1(화면 분할) · 조작 시점2(퍼스펙티브)
    ===================================================================== */
 var VIEWMODE = 'product';
+// 회전·정면 조작이 되는 보기 (제품 · 전체 · 조작2) / 고정 시점에서 윗면 화면만 터치 (조작1 · 3 · 4)
+function freeView(){ return VIEWMODE === 'product' || VIEWMODE === 'full' || VIEWMODE === 'op2'; }
 const CAMS = { p:new THREE.Vector3(), t:new THREE.Vector3(), init:false };
 const _gp = new THREE.Vector3(), _gt = new THREE.Vector3();
-// 조작 시점2 : 박스 윗면이 화면 아래쪽 절반 가량, 위쪽 끝에 투사 화면의 아랫부분
-const OP2 = { tall:{ y:2.3, z:2.5, pitch:-11, fov:76 }, wide:{ y:2.2, z:2.4, pitch:-8, fov:66 } };
-function op2Pose(gp, gt){
+// 고정 시점 : x·y·z = 카메라 위치, yaw = 좌우 방향(+ = 왼쪽을 봄), pitch = 위아래(도), fov = 세로 화각
+// 조작3 : 앞쪽 위에서 윗면 디스플레이를 크게, 위쪽에 투사 화면 아랫부분
+// 조작4 : 왼쪽 앞 위에서 비스듬히, 박스 윗면은 아래 · 투사 화면은 오른쪽 위로 함께
+const POSES = {
+  op3:{ tall:{ x:0, y:2.5, z:2.3, yaw:0, pitch:-16, fov:80 }, wide:{ x:0, y:2.3, z:2.1, yaw:0, pitch:-13, fov:70 } },
+  op4:{ tall:{ x:-2.0, y:3.4, z:3.6, yaw:-24, pitch:-11, fov:76 }, wide:{ x:-2.8, y:3.2, z:3.4, yaw:-30, pitch:-10, fov:62 } }
+};
+function fixedPose(gp, gt){
   const a = stage.clientWidth/Math.max(1, stage.clientHeight);
-  const P = a < 0.8 ? OP2.tall : OP2.wide, pr = P.pitch*Math.PI/180;
-  gp.set(0, P.y, P.z); gt.set(0, P.y + Math.tan(pr)*10, P.z - 10);
+  const P = POSES[VIEWMODE][a < 0.8 ? 'tall' : 'wide'], pr = P.pitch*Math.PI/180, yr = P.yaw*Math.PI/180;
+  gp.set(P.x, P.y, P.z);
+  gt.set(P.x - Math.sin(yr)*10, P.y + Math.tan(pr)*10, P.z - Math.cos(yr)*10);
   return P.fov;
 }
 // 조작 시점1 : 윗면 디스플레이(위에서 내려다봄) + 투사 화면(정면) 두 화면
@@ -2982,11 +3152,12 @@ function layoutSplit(){
   const w = stage.clientWidth, h = stage.clientHeight, g = 10;
   const H = Math.max(120, h - 78);                          // 하단 메뉴 자리
   SPLIT.stacked = w/h < 0.8;                                // 일반 휴대폰(세로) : 위아래, PC·폴드 : 좌우
+  // 윗면 디스플레이 칸 = 투사 화면 칸의 80% 크기
   if (!SPLIT.stacked){
-    const aw = Math.round((w - g)*0.48);
+    const aw = Math.round((w - g)*0.8/1.8);
     SPLIT.a = { x:0, y:0, w:aw, h:H }; SPLIT.b = { x:aw + g, y:0, w:w - aw - g, h:H };
   } else {
-    const bh = Math.round((H - g)*0.42);
+    const bh = Math.round((H - g)/1.8);
     SPLIT.b = { x:0, y:0, w:w, h:bh }; SPLIT.a = { x:0, y:bh + g, w:w, h:H - bh - g };
   }
 }
@@ -2997,9 +3168,9 @@ function fitDist(c, r, spanW, spanH){
 }
 function placeSplitCams(){
   layoutSplit();
-  const dA = fitDist(camA, SPLIT.a, SCR.w*1.16, SCR.h*1.2);
+  const dA = fitDist(camA, SPLIT.a, SCR.w*1.06, SCR.h*1.08);
   camA.up.set(0, 0, -1); camA.position.set(SCR.cx, 1 + dA, SCR.cz); camA.lookAt(SCR.cx, 1, SCR.cz); camA.updateProjectionMatrix();
-  const dB = fitDist(camB, SPLIT.b, PROJ.w*1.08, PROJ.h*1.12);
+  const dB = fitDist(camB, SPLIT.b, PROJ.w*1.03, PROJ.h*1.05);
   camB.position.set(PROJ.cx, PROJ.cy, WALL_Z + dB); camB.lookAt(PROJ.cx, PROJ.cy, WALL_Z); camB.updateProjectionMatrix();
 }
 const _clr = new THREE.Color(0x0b0e14);
@@ -3018,8 +3189,8 @@ function renderSplit(){
 // 모드별 카메라 목표 → 부드럽게 따라감
 function blendCamera(dt, orbitPos, orbitTgt){
   let fov = 28;
-  if (VIEWMODE === 'op2') fov = op2Pose(_gp, _gt); else { _gp.copy(orbitPos); _gt.copy(orbitTgt); }
-  const k = 1 - Math.exp(-dt/(VIEWMODE === 'product' && orbit.on ? 0.05 : 0.2));
+  if (POSES[VIEWMODE]) fov = fixedPose(_gp, _gt); else { _gp.copy(orbitPos); _gt.copy(orbitTgt); }
+  const k = 1 - Math.exp(-dt/(freeView() && orbit.on ? 0.05 : 0.2));
   if (!CAMS.init){ CAMS.p.copy(_gp); CAMS.t.copy(_gt); CAMS.init = true; }
   CAMS.p.lerp(_gp, k); CAMS.t.lerp(_gt, k);
   camera.position.copy(CAMS.p); camera.lookAt(CAMS.t);
@@ -3029,8 +3200,11 @@ function setMode(v){
   VIEWMODE = v;
   document.querySelectorAll('#dock [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   sinkNow(); orbit.on = false; GIZ.drag = false; GIZ.hover = false;
-  if (v === 'product'){ if (PJ.on) setProjector(false); setView('angle'); cam.tz = 1; }
-  else { if (!PJ.on) setProjector(true); UI.idle = false; UI.dirty = true; UI.lastTouch = performance.now(); }
+  if (v === 'product'){ setView('angle'); cam.tz = 1; }
+  else if (v === 'op2'){ cam.ty = 0.2; cam.tp = 0.14; cam.tz = 0.92; }               // 정면이 잘 보이는 제품 상태
+  else if (v === 'full'){ setView('angle'); cam.tz = 1; if (!PJ.on) setProjector(true, autoProjMode(), true); }
+  else if (!PJ.on) setProjector(true, autoProjMode(), true);
+  UI.dirty = true; UI.lastTouch = performance.now();
   setStageCursor();
 }
 document.querySelectorAll('#dock [data-v]').forEach(b => b.addEventListener('click', () => { ensureAudio(); setMode(b.dataset.v); }));
@@ -3044,6 +3218,204 @@ function setPanel(open){
 aiBtn.addEventListener('click', e => { e.stopPropagation(); ensureAudio(); setPanel(!panelWrap.classList.contains('open')); });
 stage.addEventListener('pointerdown', () => setPanel(false), true);
 
+
+/* =====================================================================
+   영상 : 3D-maker/media 의 9편 (TV 시뮬레이터와 같은 소스, 가벼운 videos-tv 판 + 포스터)
+   ===================================================================== */
+var VIDP = false;                                   // 영상 재생 중 (매 프레임 갱신)
+const MEDIA_BASE = MUSIC_BASE.replace(/music\/$/, '');
+const VIDEOS = [
+  ['the-avengers', 'The Avengers', 32.4], ['the-dark-knight', 'The Dark Knight', 37.0], ['2026-apbc', '2026 APBC', 37.8],
+  ['illit-its-me', 'ILLIT – It’s Me', 27.7], ['running-man', 'Running Man', 32.3], ['succession', 'Succession', 32.5],
+  ['2026-motogp', '2026 MotoGP', 41.8], ['shallow', 'Shallow', 49.2], ['golden-hour', 'Golden Hour', 52.9]
+].map(([id, title, dur]) => {
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async'; img.src = MEDIA_BASE + 'thumbs/' + id + '.jpg';
+  return { id, title, dur, url:MEDIA_BASE + 'videos-tv/' + id + '.mp4', poster:MEDIA_BASE + 'thumbs/' + id + '.jpg', img };
+});
+const VID = { active:false, i:0, el:null, node:null, loading:false, started:0, avg:'#dfe6f2', lastAvg:0 };
+const MEDIA_USED = { m:false, v:false };
+function posterOf(i){ const im = VIDEOS[i] && VIDEOS[i].img; return im && im.complete && im.naturalWidth ? im : null; }
+
+/* ---------- 빛줄기 색 : 커버·영상의 평균 색 ---------- */
+const _avgCv = document.createElement('canvas'); _avgCv.width = _avgCv.height = 4;
+const _avgG = _avgCv.getContext('2d', { willReadFrequently:true });
+function avgColor(src){
+  try{
+    _avgG.drawImage(src, 0, 0, 4, 4);
+    const d = _avgG.getImageData(0, 0, 4, 4).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4){ r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length/4, m = Math.max(r, g, b)/n || 1, k = Math.min(1.6, 200/m);    // 밝기를 살려 빛 색으로
+    return '#' + [r, g, b].map(v => clamp(Math.round(v/n*k), 0, 255).toString(16).padStart(2, '0')).join('');
+  }catch(e){ return null; }
+}
+const _coverAvg = {};
+function coverAvg(k){ if (_coverAvg[k]) return _coverAvg[k]; const c = coverOf(k); if (!c) return null; return (_coverAvg[k] = avgColor(c)); }
+function sampleVideoAvg(now){ if (now - VID.lastAvg < 250) return; VID.lastAvg = now; const c = avgColor(VID.el); if (c) VID.avg = c; }
+
+/* ---------- 재생 ---------- */
+function vidEl(){
+  if (VID.el) return VID.el;
+  const v = document.createElement('video');
+  v.crossOrigin = 'anonymous'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
+  v.addEventListener('playing', () => { VID.loading = false; UI.dirty = true; });
+  v.addEventListener('waiting', () => { VID.loading = true; UI.dirty = true; });
+  v.addEventListener('pause', () => { UI.dirty = true; });
+  v.addEventListener('ended', () => { if (VID.active) playVideo(VID.i + 1); });             // 끝나면 다음 영상
+  v.addEventListener('error', () => { if (!VID.active) return; VID.loading = false; UI.dirty = true; say('영상을 불러오지 못했습니다. 네트워크를 확인해 주세요.'); });
+  VID.el = v; return v;
+}
+function vidRoute(){   // 영상 소리도 볼륨·분석기(정면 격자 반응)로
+  if (VID.node || !actx) return;
+  try{ VID.node = actx.createMediaElementSource(VID.el); VID.node.connect(gainNode); VID.node.connect(analyser); }catch(e){ VID.node = null; }
+}
+function syncVideoList(){ document.querySelectorAll('#segVideo button').forEach(b => b.classList.toggle('on', VID.active && +b.dataset.i === VID.i)); }
+function playVideo(i){
+  ensureAudio();
+  if (playing) pause();
+  const n = VIDEOS.length, v = vidEl(); vidRoute();
+  VID.i = ((i % n) + n) % n; VID.active = true; VID.loading = true; VID.started = performance.now(); MEDIA_USED.v = true;
+  v.src = VIDEOS[VID.i].url; v.volume = VID.node ? 1 : vol;
+  const p = v.play(); if (p && p.catch) p.catch(() => { VID.loading = false; UI.dirty = true; });
+  if (actx && actx.state !== 'running') actx.resume().catch(() => {});
+  UI.tab = 'video'; UI.dirty = true;
+  setProjector(true, 'video', true);                     // 영상은 프로젝터로
+  document.querySelectorAll('#segVoice button').forEach(b => b.classList.remove('on'));
+  syncVideoList();
+}
+function vidToggle(){ const v = VID.el; if (!v) return; if (v.paused){ const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); UI.dirty = true; }
+function vidStop(){ if (VID.el){ try{ VID.el.pause(); }catch(e){} } VID.active = false; VID.loading = false; UI.dirty = true; syncVideoList(); }
+function stepKey(d){ const i = MUSIC[curKey] ? MUSIC[curKey].i : 0, n = MUSIC_LIST.length; return 'm' + (((i + d) % n) + n) % n; }
+function playMusic(k){
+  if (VID.active) vidStop();
+  MEDIA_USED.m = true; UI.dirty = true;
+  selectVoice(k);
+}
+function mediaToggle(){
+  if (VID.active) return vidToggle();
+  if (!MEDIA_USED.m) return playMusic(curKey);
+  togglePlay();
+}
+function mediaStep(d){ if (VID.active) playVideo(VID.i + d); else playMusic(stepKey(d)); }
+
+{ // AI 메뉴 : 영상 목록
+  const seg = document.getElementById('segVideo');
+  if (seg){
+    seg.innerHTML = VIDEOS.map((v, i) => `<button data-i="${i}" title="${v.title}"><img src="${v.poster}" alt="" loading="lazy" crossorigin="anonymous"><span>${v.title}</span></button>`).join('');
+    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => playVideo(+b.dataset.i)));
+  }
+  // 음악 목록 클릭도 영상 정지 후 재생
+  document.querySelectorAll('#segVoice button').forEach(b => b.addEventListener('click', () => { if (VID.active) vidStop(); MEDIA_USED.m = true; }, true));
+}
+
+/* =====================================================================
+   음성 명령 : 마이크 버튼 → 한국어 음성 인식 → 명령 실행 · 음성으로 대답
+   ===================================================================== */
+const VOICE = { listening:false, rec:null, text:'', hideT:0, finalized:false };
+const vuEl = $('voiceUI'), vuText = $('vuText'), vuReply = $('vuReply'), micBtn = $('micBtn');
+const VOICE_CHIPS = ['오늘 날씨', '음악 틀어줘', '다음 곡', '이전 곡', '소리 크게', '소리 작게', '영상 보여줘', '프로젝터 켜줘', '멈춰'];
+$('vuChips').innerHTML = VOICE_CHIPS.map(c => `<button>${c}</button>`).join('');
+$('vuChips').querySelectorAll('button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); ensureAudio(); voiceStop(true); runVoice(b.textContent); }));
+function voiceShow(on){ vuEl.classList.toggle('on', on); micBtn.classList.toggle('on', VOICE.listening); UI.dirty = true; }
+function voiceStart(){
+  ensureAudio();
+  clearTimeout(VOICE.hideT);
+  VOICE.listening = true; VOICE.text = ''; VOICE.finalized = false;
+  vuText.textContent = '듣고 있어요… 말해 보세요'; vuReply.textContent = ''; voiceShow(true);
+  if (window.speechSynthesis) try{ speechSynthesis.cancel(); }catch(e){}
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || !/^https:$|^http:$/.test(location.protocol)){
+    VOICE.listening = false; vuText.textContent = '이 브라우저는 음성 인식을 지원하지 않아요 · 아래 명령을 눌러 보세요'; voiceShow(true); return;
+  }
+  try{
+    const rec = new SR(); VOICE.rec = rec;
+    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      let t = '', fin = false;
+      for (const r of e.results){ t += r[0].transcript; if (r.isFinal) fin = true; }
+      VOICE.text = t.trim(); vuText.textContent = '“' + VOICE.text + '”';
+      if (fin && !VOICE.finalized){ VOICE.finalized = true; voiceStop(true); runVoice(VOICE.text); }
+    };
+    rec.onerror = e => {
+      VOICE.listening = false; voiceShow(true);
+      vuText.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? '마이크 권한이 필요해요 · 아래 명령을 눌러도 됩니다' : '잘 듣지 못했어요 · 다시 말하거나 아래 명령을 눌러 보세요';
+    };
+    rec.onend = () => {
+      VOICE.rec = null;
+      if (VOICE.listening && !VOICE.finalized){
+        VOICE.listening = false; voiceShow(true);
+        if (VOICE.text){ VOICE.finalized = true; runVoice(VOICE.text); }
+        else vuText.textContent = '잘 듣지 못했어요 · 다시 말하거나 아래 명령을 눌러 보세요';
+      }
+    };
+    rec.start();
+  }catch(e){ VOICE.listening = false; vuText.textContent = '음성 인식을 시작하지 못했어요 · 아래 명령을 눌러 보세요'; voiceShow(true); }
+}
+function voiceStop(keepOpen){
+  VOICE.listening = false;
+  if (VOICE.rec){ try{ VOICE.rec.stop(); }catch(e){} }
+  voiceShow(!!keepOpen);
+}
+micBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (VOICE.listening) voiceStop(false); else voiceStart();
+});
+document.addEventListener('pointerdown', e => { if (!vuEl.contains(e.target) && e.target !== micBtn && !micBtn.contains(e.target) && !VOICE.listening) voiceShow(false); }, true);
+
+// 말하기 (대답) : 말하는 동안 음악 소리를 낮춤
+let _duck = false;
+function duck(on){
+  _duck = on;
+  if (gainNode && actx) gainNode.gain.setTargetAtTime(volToGain(vol)*(on ? 0.3 : 1), actx.currentTime, 0.08);
+}
+function speak(text){
+  vuReply.textContent = text; vuEl.classList.add('on');
+  clearTimeout(VOICE.hideT); VOICE.hideT = setTimeout(() => { if (!VOICE.listening) voiceShow(false); }, Math.max(3500, text.length*170));
+  if (!window.speechSynthesis) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.05;
+    const kv = speechSynthesis.getVoices().find(v => /ko/i.test(v.lang)); if (kv) u.voice = kv;
+    u.onstart = () => duck(true); u.onend = u.onerror = () => duck(false);
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function weatherSentence(){
+  const w = WEATHER, lo = w.lo < 0 ? `영하 ${-w.lo}도` : `${w.lo}도`;
+  return `오늘 ${w.city}은 맑고 오후에 구름이 조금 끼겠어요. 지금 기온은 ${w.t}도, 최고 ${w.hi}도, 최저 ${lo}예요.`;
+}
+function runVoice(raw){
+  const t = (raw || '').replace(/\s+/g, ' ').trim(), n = t.replace(/\s+/g, '');
+  vuText.textContent = '“' + t + '”'; vuEl.classList.add('on');
+  if (!n) return;
+  const VID_W = /(동영상|영상|무비|영화|비디오)/, MUS_W = /(음악|뮤직|노래)/;
+  if (/날씨/.test(n)){
+    UI.tab = 'home'; UI.dirty = true; if (PJ.on) setProjector(true, 'home', true);
+    speak(weatherSentence()); return;
+  }
+  if (/(다음|넥스트)/.test(n)){ mediaStep(1); speak(VID.active ? '다음 영상을 재생할게요.' : '다음 곡을 재생할게요.'); return; }
+  if (/(이전|앞곡|전곡|지난곡)/.test(n)){ mediaStep(-1); speak(VID.active ? '이전 영상을 재생할게요.' : '이전 곡을 재생할게요.'); return; }
+  if (/(소리|볼륨|음량)/.test(n) || /^(크게|작게)/.test(n)){
+    const down = /(작게|줄여|내려|다운|낮춰|줄이)/.test(n), up = /(크게|올려|키워|업|높여|올리)/.test(n);
+    if (up || down){
+      setVolume(Math.round((vol + (down ? -0.1 : 0.1))*10)/10, true); showVirtualTrail();
+      speak(down ? `소리를 줄였어요. 볼륨 ${Math.round(vol*100)}.` : `소리를 키웠어요. 볼륨 ${Math.round(vol*100)}.`); return;
+    }
+  }
+  if (VID_W.test(n)){ playVideo(0); speak(`프로젝터로 ${VIDEOS[0].title}을 재생할게요.`); return; }
+  if (/프로젝터/.test(n)){
+    if (/(꺼|끄|오프|off)/i.test(n)){ setProjector(false, null, true); speak('프로젝터를 껐어요.'); return; }
+    const m = autoProjMode(); UI.tab = m; setProjector(true, m, true);
+    speak(m === 'video' ? '프로젝터로 영상을 보여드릴게요.' : m === 'music' ? '프로젝터에 지금 듣는 곡의 커버를 띄울게요.' : '프로젝터를 켰어요. 시계와 날씨를 보여드릴게요.'); return;
+  }
+  if (MUS_W.test(n)){ UI.tab = 'music'; playMusic('m0'); if (PJ.on) setProjector(true, 'music', true); speak(`${nameOf('m0')}을 재생할게요.`); return; }
+  if (/(멈춰|정지|그만|스톱|중지)/.test(n)){
+    if (VID.active){ if (VIDP) vidToggle(); } else if (playing) pause();
+    speak('멈췄어요.'); return;
+  }
+  if (/(재생|틀어|플레이|계속)/.test(n)){ if (!isPlayingNow()) mediaToggle(); speak('재생할게요.'); return; }
+  speak('날씨, 음악, 다음 곡, 소리 크게, 영상, 프로젝터라고 말해 보세요.');
+}
+
 /* ---------- 시작 ---------- */
 applyShape('cube');
 applyFinish('brushed');
@@ -3054,7 +3426,7 @@ syncUI(); syncVol();
 setBehavior('responsive'); setExperienceMode(false);
 say('윗면에 <b>5인치 터치스크린</b>과 <b>프로젝터</b>가 들어간 버전입니다. 윗면 화면을 탭해 깨운 뒤 프로젝터를 켜 보세요.');
 requestAnimationFrame(t => { last = t; $('loading').classList.add('hide'); requestAnimationFrame(frame); });
-window.__pj = { setMode, get mode(){ return VIEWMODE; }, PJ, UI, setProjector, topHit, screenTap, setView, cam, camera };
+window.__pj = { setMode, runVoice, playVideo, playMusic, VID, get mode(){ return VIEWMODE; }, PJ, UI, setProjector, topHit, screenTap, setView, cam, camera };
 window.__vb = { THREE, scene, renderer, renderPath:HQ_RENDER_PATH, pcGPU: PC_GPU, isMobile:_isMobile, get renderDpr(){ return renderer.getPixelRatio(); }, tiles, ext, tgt, gtg, band, get env(){ return env; }, set env(v){ env = v; }, F, trail, setVolume, get vol(){ return vol; }, computeTargets, stepTiles, writeTiles, cam };
 })();
 </script>
