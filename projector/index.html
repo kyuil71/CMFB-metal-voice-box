@@ -1680,7 +1680,7 @@ const pinch = { on:false, d0:1, z0:1, used:false };
 function pinchMid(){ const p = Array.from(touches.values()); return [(p[0].x + p[1].x)/2, (p[0].y + p[1].y)/2]; }
 function pinchDist(){ const p = Array.from(touches.values()); return Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y) || 1; }
 cv.addEventListener('wheel', e => {
-  e.preventDefault(); if (!freeView()) return;
+  e.preventDefault(); if (VIEWMODE === 'op1'){ splitZoom(SPLIT.z*Math.exp(-e.deltaY*0.0012)); return; } if (!freeView()) return;
   cam.tz = clamp(cam.tz * Math.exp(e.deltaY*0.0012), ZMIN, ZMAX);
 }, { passive:false });
 cv.addEventListener('pointerdown', e => {
@@ -1689,9 +1689,10 @@ cv.addEventListener('pointerdown', e => {
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
   if (e.pointerType !== 'mouse'){
     touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if (touches.size >= 2 && freeView()){
+    if (touches.size >= 2 && (freeView() || VIEWMODE === 'op1')){
+      UI.drag = null;   // 첫 손가락으로 시작한 썸네일 끌기는 취소
       // 두 번째 손가락이 닿으면 버튼·볼륨 조작을 멈추고 확대·축소로 전환
-      pinch.on = true; pinch.used = true; pinch.d0 = pinchDist(); pinch.z0 = cam.tz; { const m = pinchMid(); pinch.mx = m[0]; pinch.my = m[1]; }
+      pinch.on = true; pinch.used = true; pinch.d0 = pinchDist(); pinch.z0 = cam.tz; pinch.sz0 = SPLIT.z; { const m = pinchMid(); pinch.mx = m[0]; pinch.my = m[1]; }
       F.pressed = false; orbit.on = false; GIZ.drag = false; sinkNow(); setStageCursor();
       e.preventDefault(); return;
     }
@@ -1725,6 +1726,10 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   F.type = e.pointerType;
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (VIEWMODE === 'op1' && pinch.on){
+    if (touches.size >= 2){ splitZoom(pinch.sz0*pinchDist()/pinch.d0); const m = pinchMid(); SPLIT.ox += m[0] - pinch.mx; SPLIT.oy += m[1] - pinch.my; pinch.mx = m[0]; pinch.my = m[1]; }
+    e.preventDefault(); return;
+  }
   if (!freeView()){ if (e.pointerType === 'mouse'){ topHover = !!topHit(e); setStageCursor(); } return; }
   if (pinch.on){
     if (touches.size >= 2){ cam.tz = clamp(pinch.z0 * pinch.d0 / pinchDist(), ZMIN, ZMAX); const m = pinchMid(); panBy(m[0] - pinch.mx, m[1] - pinch.my); pinch.mx = m[0]; pinch.my = m[1]; }
@@ -3126,9 +3131,12 @@ function topHit(e){
 function topTap(h, e){
   if (h.kind === 'screen'){
     // 썸네일 줄 위에서는 드래그로 좌우 이동, 거의 움직이지 않고 떼면 탭
-    if (UI.tab !== 'home' && h.y >= STRIP.y - 8 && h.y <= STRIP.y + STRIP.h && e){
-      UI.drag = { id:e.pointerId, x0:h.x, y0:h.y, lx:h.x, lt:performance.now(), s0:UI.sc[UI.tab] || 0, moved:false, v:0 };
-      UI.vel = 0; UI.scT[UI.tab] = null; return;
+    const strip = UI.tab !== 'home' && h.y >= STRIP.y - 8 && h.y <= STRIP.y + STRIP.h;
+    // 썸네일 줄 · 터치 입력 : 손을 뗄 때 탭 (두 번째 손가락이 닿거나 움직이면 탭 취소)
+    if (e && (strip || e.pointerType !== 'mouse')){
+      UI.drag = { id:e.pointerId, x0:h.x, y0:h.y, lx:h.x, lt:performance.now(), s0:UI.sc[UI.tab] || 0, moved:false, v:0, strip };
+      if (strip){ UI.vel = 0; UI.scT[UI.tab] = null; }
+      return;
     }
     screenTap(h.x, h.y);
   }
@@ -3211,7 +3219,7 @@ function op2Pose(gp, gt){
 // 조작 보기1 : 윗면 카메라(위에서 내려다봄) + 투사 화면 카메라(정면)
 const camA = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
 const camB = new THREE.PerspectiveCamera(34, 1, 0.5, 140);
-const SPLIT = { a:{ x:0, y:0, w:1, h:1 }, b:{ x:0, y:0, w:1, h:1 }, stacked:false };
+const SPLIT = { a:{ x:0, y:0, w:1, h:1 }, b:{ x:0, y:0, w:1, h:1 }, stacked:false, z:1, ox:0, oy:0 };   // z · ox · oy : 두 손가락 확대·축소와 이동
 // 조작 보기1 : 기기 윗면 전체(정사각) + 투사 화면(16:9) 두 칸, 바깥·사이 여백을 두고 아래선을 맞춤
 // 윗면 칸은 디스플레이가 이전과 같은 크기로 보이도록, 그 둘레의 금속 윗면·프로젝터 통로까지 넓혀서 보여 줌
 const TOP_SPAN = 2.0;                                      // 윗면 2 × 2 단위를 칸에 꽉 채움 (칸 아래선 = 기기 윗면 아래 모서리)
@@ -3236,6 +3244,21 @@ function layoutSplit(){
     SPLIT.b = { x:Math.round((w - wp)/2), y:Math.round(y0), w:Math.round(wp), h:Math.round(hp) };
     SPLIT.a = { x:Math.round((w - sd)/2), y:Math.round(y0 + hp + gap), w:Math.round(sd), h:Math.round(sd) };
   }
+  // 두 손가락 확대·축소(z) · 이동(ox, oy) : 두 칸을 묶음 가운데를 기준으로 함께 키우고 옮김
+  if (SPLIT.z !== 1 || SPLIT.ox || SPLIT.oy){
+    const A = SPLIT.a, B = SPLIT.b;
+    const gx0 = Math.min(A.x, B.x), gy0 = Math.min(A.y, B.y), gx1 = Math.max(A.x + A.w, B.x + B.w), gy1 = Math.max(A.y + A.h, B.y + B.h);
+    const cx = (gx0 + gx1)/2, cy = (gy0 + gy1)/2, z = SPLIT.z;
+    const limX = Math.max(0, (gx1 - gx0)*z/2), limY = Math.max(0, (gy1 - gy0)*z/2);
+    SPLIT.ox = clamp(SPLIT.ox, -limX, limX); SPLIT.oy = clamp(SPLIT.oy, -limY, limY);
+    [A, B].forEach(r => {
+      r.x = Math.round(cx + (r.x - cx)*z + SPLIT.ox); r.y = Math.round(cy + (r.y - cy)*z + SPLIT.oy);
+      r.w = Math.round(r.w*z); r.h = Math.round(r.h*z);
+    });
+  }
+}
+function splitZoom(z, mx, my){   // 확대·축소 (mx, my 없으면 가운데 기준)
+  SPLIT.z = clamp(z, 0.6, 2.6);
 }
 function fitDist(c, r, spanW, spanH){
   c.aspect = r.w/Math.max(1, r.h);
@@ -3279,7 +3302,7 @@ function blendCamera(dt, orbitPos, orbitTgt){
 function setMode(v){
   VIEWMODE = v;
   document.querySelectorAll('#dock [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  sinkNow(); orbit.on = false; GIZ.drag = false; GIZ.hover = false; PAN.set(0, 0, 0);
+  sinkNow(); orbit.on = false; GIZ.drag = false; GIZ.hover = false; PAN.set(0, 0, 0); SPLIT.z = 1; SPLIT.ox = 0; SPLIT.oy = 0;
   if (v === 'product'){ setView('angle'); cam.tz = 1.25; }                          // 제품을 이전의 80% 크기로
   else if (v === 'op2'){ cam.ty = 0; cam.tp = op2P().pitch*Math.PI/180; cam.tz = 1; }
   else if (v === 'full'){ setView('angle'); cam.tz = 1; if (!PJ.on) setProjector(true, autoProjMode(), true); }
@@ -3498,6 +3521,7 @@ cv.addEventListener('pointermove', e => {
   const h = topHit(e); if (!h || h.kind !== 'screen') return;
   const dx = h.x - D.x0, now = performance.now();
   if (Math.abs(dx) > 10) D.moved = true;
+  if (!D.strip){ if (Math.hypot(dx, h.y - D.y0) > 14) D.moved = true; return; }   // 썸네일 줄 밖 : 움직이면 탭 취소만
   if (D.moved){
     UI.sc[UI.tab] = clampScroll(UI.tab, D.s0 - dx);
     const dt = Math.max(1, now - D.lt); D.v = 0.7*D.v + 0.3*((h.x - D.lx)/dt*1000); D.lx = h.x; D.lt = now; UI.dirty = true;
@@ -3507,7 +3531,7 @@ cv.addEventListener('pointermove', e => {
 function endStripDrag(e){
   const D = UI.drag; if (!D || (e && e.pointerId !== D.id)) return;
   UI.drag = null;
-  if (!D.moved) screenTap(D.x0, D.y0); else UI.vel = clamp(D.v, -2600, 2600);
+  if (!D.moved) screenTap(D.x0, D.y0); else if (D.strip) UI.vel = clamp(D.v, -2600, 2600);
   UI.dirty = true;
 }
 window.addEventListener('pointerup', endStripDrag);
